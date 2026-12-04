@@ -207,7 +207,7 @@ m=SNAP.current t=fimex format=netcdf f={self.lastOutputDir}/snap.nc
 
             hours = ",".join(
                 [
-                    f"{x} | {x + 3}"
+                    f"{x} | {str(x + 3).zfill(3)}"
                     for x in range(0, abs(int(self.lastQDict["runTime"])), 3)
                 ]
             )
