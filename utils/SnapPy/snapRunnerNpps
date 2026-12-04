@@ -235,7 +235,7 @@ def runsnap(npps, outdir) -> int:
     for npp_tag in npps:
         tag = get_tag_NPP(npp_tag)
         opts += ["-label", tag]
-        for t in [12, 24, 36, 48]:
+        for t in ["012", "024", "036", "048"]:
             opts += [f"{nppdir[tag]}/prod/snap_{t}h.png"]
     opts.append(f"{outdir}/plots_{release_dt:%Y-%m-%dT%H}0000Z.png")
     print("running montage with:\n" + " ".join(opts))
