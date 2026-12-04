@@ -390,22 +390,21 @@ def snap4rimsterm(
             # don't raise exception here, just log, data might still be useful without toa
             errlog.write(f"snapAddToa snap.nc in {basedir} failed: {ex}\n")
 
+    outfile = os.path.join(basedir, f"{ident}_sourceterm.csv")
+    snapSource = os.path.join(basedir, "snap_sourceterm.csv")
+
+    if os.path.exists(outfile):
+        os.unlink(outfile)  # avoid symlink exception
+    os.symlink(snapSource, outfile)
+
+    res = Resources()
+    outfile = os.path.join(basedir, f"{ident}_isotope_list.txt")
+    directory = os.path.join(os.path.dirname(res.directory), "resources")
+    isotopefile = os.path.join(directory, "isotope_list.txt")
+
+    shutil.copy2(isotopefile, outfile)
+
     if argosRoot is not None:
-        res = Resources()
-
-        outfile = os.path.join(basedir, f"{ident}_sourceterm.csv")
-        snapSource = os.path.join(basedir, "snap_sourceterm.csv")
-
-        if os.path.exists(outfile):
-            os.unlink(outfile)  # avoid symlink exception
-        os.symlink(snapSource, outfile)
-
-        outfile = os.path.join(basedir, f"{ident}_isotope_list.txt")
-        directory = os.path.join(os.path.dirname(res.directory), "resources")
-        isotopefile = os.path.join(directory, "isotope_list.txt")
-
-        shutil.copy2(isotopefile, outfile)
-
         for oformat in argosRoot.findall("OutputFormat"):
             print(f"output in format: {oformat.text}")
             if oformat.text == "GRIB":
