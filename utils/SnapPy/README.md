@@ -42,10 +42,39 @@ status codes from status_exporter (alert-manager):
 Combine several snap.nc output files (e.g. releases from different sites) into one file:
 
 ```
-snapCombine -o combined_snap.nc snap1.nc snap2.nc snap3.nc ... [--recalc-toa] [-grib TAGNAME]
+snapCombine -o combined_snap.nc snap1.nc snap2.nc snap3.nc ... [--recalc-toa] [--grib TAGNAME]
 ```
 
-or as module: `python3 -m Snappy.SnapCombine ...` / `Snappy.SnapCombine.snap_combine(infiles, outfile, grib_tag)`.
+## Combining Runs by Run ID
+
+Alternatively, combine runs by their run identifiers instead of providing full file paths:
+
+```
+snapCombine --runids -o combined_snap.nc run_id_1 run_id_2 run_id_3 ... [--recalc-toa] [--grib TAGNAME]
+```
+
+This feature scans `${LF_PROD_DIR}/atom/dsa_exchange/runs/` for directories matching the pattern
+`{datestamp:%Y%m%dT%H%M%S}_{run_id}`, resolves the run_ids to their `snap.nc` files, and displays
+the mapping before combining:
+
+```
+Run ID → File mapping:
+  run_id_1 → /lustre/metproductionB/atom/dsa_exchange/runs/20261207T143000_run_id_1/snap.nc
+  run_id_2 → /lustre/metproductionB/atom/dsa_exchange/runs/20261207T150000_run_id_2/snap.nc
+  run_id_3 → /lustre/metproductionB/atom/dsa_exchange/runs/20261207T160000_run_id_3/snap.nc
+[combining files...]
+```
+
+### Environment Variable
+The `--runids` option requires the `LF_PROD_DIR` environment variable to be set:
+```bash
+export LF_PROD_DIR=/lustre/metproductionB/
+```
+
+### Error Handling
+- If multiple runs have the same run_id, an error is displayed with all matching files
+- If a run_id is not found, an error is displayed with the missing run_ids
+- If `LF_PROD_DIR` is not set or the runs directory does not exist, a clear error message is shown
 
 - All files are put on a common time axis. Time-steps may be extrapolated (0,3,6 + 3,6,9 -> 0,3,6,9),
   but interpolation is an error (0,3,6 + 1,4,7).

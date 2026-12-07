@@ -1,5 +1,6 @@
 import datetime
 import math
+import os
 
 import netCDF4
 import numpy as np
@@ -9,6 +10,7 @@ from Snappy.SnapCombine import (
     _decay_rates,
     combine_times,
     main,
+    resolve_run_ids_to_files,
     snap_combine,
 )
 
@@ -166,3 +168,201 @@ def test_main(tmp_path):
     with netCDF4.Dataset(out) as nc:
         assert "time_of_arrival" in nc.variables
         assert "Cs137_acc_total_deposition" in nc.variables
+
+
+def test_resolve_run_ids_to_files_basic(tmp_path):
+    """Test basic run_id resolution from catalog directory."""
+    # Setup directory structure
+    runs_dir = tmp_path / "atom" / "dsa_exchange" / "runs"
+    runs_dir.mkdir(parents=True)
+
+    # Create test run directories with snap.nc files
+    run1_dir = runs_dir / "20261207T143000_run_alpha"
+    run1_dir.mkdir()
+    (run1_dir / "snap.nc").touch()
+
+    run2_dir = runs_dir / "20261207T150000_run_beta"
+    run2_dir.mkdir()
+    (run2_dir / "snap.nc").touch()
+
+    # Set LF_PROD_DIR environment variable
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        os.environ["LF_PROD_DIR"] = str(tmp_path)
+        result = resolve_run_ids_to_files(["run_alpha", "run_beta"])
+
+        assert len(result) == 2
+        assert result[0][0] == "run_alpha"
+        assert result[1][0] == "run_beta"
+        assert "snap.nc" in result[0][1]
+        assert "snap.nc" in result[1][1]
+        assert "run_alpha" in result[0][1]
+        assert "run_beta" in result[1][1]
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_resolve_run_ids_to_files_not_found(tmp_path):
+    """Test error when run_id is not found."""
+    runs_dir = tmp_path / "atom" / "dsa_exchange" / "runs"
+    runs_dir.mkdir(parents=True)
+
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        os.environ["LF_PROD_DIR"] = str(tmp_path)
+        with pytest.raises(SnapCombineError, match="run_ids not found"):
+            resolve_run_ids_to_files(["nonexistent_run"])
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_resolve_run_ids_to_files_ambiguous(tmp_path):
+    """Test error when multiple files share the same run_id."""
+    runs_dir = tmp_path / "atom" / "dsa_exchange" / "runs"
+    runs_dir.mkdir(parents=True)
+
+    # Create two runs with the same run_id but different timestamps
+    run1_dir = runs_dir / "20261207T143000_duplicate_id"
+    run1_dir.mkdir()
+    (run1_dir / "snap.nc").touch()
+
+    run2_dir = runs_dir / "20261207T150000_duplicate_id"
+    run2_dir.mkdir()
+    (run2_dir / "snap.nc").touch()
+
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        os.environ["LF_PROD_DIR"] = str(tmp_path)
+        with pytest.raises(SnapCombineError, match="Ambiguous run_ids"):
+            resolve_run_ids_to_files(["duplicate_id"])
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_resolve_run_ids_to_files_no_lf_prod_dir():
+    """Test error when LF_PROD_DIR environment variable is not set."""
+    old_env = os.environ.get("LF_PROD_DIR")
+    old_ppi = os.environ.get("PPIROOM")
+    try:
+        os.environ.pop("PPIROOM", None)
+        os.environ.pop("LF_PROD_DIR", None)
+        with pytest.raises(SnapCombineError, match="PPIROOM environment variable"):
+            resolve_run_ids_to_files(["some_run"])
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        if old_ppi is not None:
+            os.environ["PPIROOM"] = old_ppi
+
+
+def test_resolve_run_ids_to_files_missing_directory(tmp_path):
+    """Test error when runs directory does not exist."""
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        # Point to a nonexistent directory
+        os.environ["LF_PROD_DIR"] = str(tmp_path / "nonexistent")
+        with pytest.raises(SnapCombineError, match="directory not found"):
+            resolve_run_ids_to_files(["some_run"])
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_main_with_runids(tmp_path, capsys):
+    """Test main function with --runids option."""
+    # Create snap.nc files
+    f1 = _make_snap(tmp_path / "snap1.nc", [3, 6, 9])
+    f2 = _make_snap(tmp_path / "snap2.nc", [9, 12])
+
+    # Setup catalog directory structure
+    runs_dir = tmp_path / "catalog" / "atom" / "dsa_exchange" / "runs"
+    runs_dir.mkdir(parents=True)
+
+    # Create run directories with snap.nc files symlinked or copied
+    run1_dir = runs_dir / "20261207T143000_test_run_1"
+    run1_dir.mkdir()
+    import shutil
+
+    shutil.copy(str(f1), str(run1_dir / "snap.nc"))
+
+    run2_dir = runs_dir / "20261207T150000_test_run_2"
+    run2_dir.mkdir()
+    shutil.copy(str(f2), str(run2_dir / "snap.nc"))
+
+    # Set LF_PROD_DIR to point to catalog
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        os.environ["LF_PROD_DIR"] = str(tmp_path / "catalog")
+        out = tmp_path / "combined.nc"
+
+        # Run with --runids
+        result = main(["--runids", "-o", str(out), "test_run_1", "test_run_2"])
+        assert result == 0
+        assert out.exists()
+
+        # Check output
+        captured = capsys.readouterr()
+        assert "Run ID → File mapping:" in captured.out
+        assert "test_run_1" in captured.out
+        assert "test_run_2" in captured.out
+
+        # Verify combined file content
+        with netCDF4.Dataset(out) as nc:
+            assert len(nc["time"]) == 4
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_main_with_runids_not_found(tmp_path, capsys):
+    """Test main function with --runids when run_id doesn't exist."""
+    runs_dir = tmp_path / "atom" / "dsa_exchange" / "runs"
+    runs_dir.mkdir(parents=True)
+
+    old_env = os.environ.get("LF_PROD_DIR")
+    try:
+        os.environ["LF_PROD_DIR"] = str(tmp_path)
+        out = tmp_path / "combined.nc"
+
+        # Run with nonexistent run_id
+        result = main(["--runids", "-o", str(out), "nonexistent_run"])
+        assert result == 1
+        assert not out.exists()
+
+        # Check error message
+        captured = capsys.readouterr()
+        assert "error" in captured.err.lower()
+        assert "not found" in captured.err.lower()
+    finally:
+        if old_env is not None:
+            os.environ["LF_PROD_DIR"] = old_env
+        else:
+            os.environ.pop("LF_PROD_DIR", None)
+
+
+def test_main_backward_compatibility(tmp_path):
+    """Test that main still works with file paths (without --runids)."""
+    f1 = _make_snap(tmp_path / "a.nc", [3, 6, 9])
+    f2 = _make_snap(tmp_path / "b.nc", [9, 12])
+    out = tmp_path / "out.nc"
+
+    # Original usage without --runids should still work
+    result = main(["-o", str(out), str(f1), str(f2)])
+    assert result == 0
+    assert out.exists()
+
+    with netCDF4.Dataset(out) as nc:
+        assert len(nc["time"]) == 4
