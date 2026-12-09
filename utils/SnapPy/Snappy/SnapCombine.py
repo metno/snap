@@ -73,7 +73,7 @@ def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
     # Pattern: {datestamp}_{runid} where datestamp is %Y-%m-%dT%H%M%S
     pattern = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{6})_(.+)$")
 
-    # Build mapping: run_id -> list of (dir_path, file_path) tuples
+    # Build mapping: run_id -> list of file_path
     run_id_map = {}
     for dir_entry in runs_dir.iterdir():
         if not dir_entry.is_dir():
@@ -86,7 +86,7 @@ def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
         if snap_file.exists():
             if run_id not in run_id_map:
                 run_id_map[run_id] = []
-            run_id_map[run_id].append((dir_entry, snap_file))
+            run_id_map[run_id].append(snap_file)
 
     # Check for ambiguities and resolve requested run_ids
     resolved = []
@@ -99,14 +99,14 @@ def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
         elif len(run_id_map[req_id]) > 1:
             ambiguous.append((req_id, run_id_map[req_id]))
         else:
-            resolved.append((req_id, str(run_id_map[req_id][0][1])))
+            resolved.append((req_id, str(run_id_map[req_id][0])))
 
     # Report issues
     if ambiguous:
         msg = "Ambiguous run_ids (multiple files found):\n"
         for run_id, files in ambiguous:
             msg += f"  {run_id}:\n"
-            for dir_path, file_path in files:
+            for file_path in files:
                 msg += f"    {file_path}\n"
         raise SnapCombineError(msg)
 
