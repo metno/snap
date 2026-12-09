@@ -119,7 +119,7 @@
 ! ENSEMBLE_MEMBER.INPUT = 0
 ! * wind.surface = wind.10m (one 0 level first in list)
 ! LEVELS.INPUT= 14, 0,31,30,29,28,27,26,25,23,21,17,13,7,1
-! FIELD.TYPE=felt|netcdf
+! FIELD.TYPE=netcdf|fimex --> felt is no longer used
 ! * number of steps to skip in the beginning of a file (obs: step 0 is not special in case of prognosis)
 ! FIELD.SPINUPSTEPS= 1
 ! FIELD.INPUT= arklam.dat
@@ -1947,7 +1947,7 @@ contains
           warning = .true.
           write(error_unit, *) "FORECAST.HOUR.MAX (forecast reference time testing) is currently not implemented"
         case ('field.type')
-          !..field.type felt, netcdf or fimex
+          !..field.type netcdf, fimex or felt (unused).
           if (.not. has_value) goto 12
           read (cinput(pname_start:pname_end), *, err=12) ftype
         case ('fimex.config')

@@ -91,7 +91,6 @@ contains
     integer :: i, j, k, ilevel, i1, i2
     integer :: nhdiff, nhdiff_precip, prev_tstep_same_file
     real :: alev(nk), blev(nk), dxgrid, dygrid
-    integer :: ifb, kfb
     real :: p, px, ptop
     real :: ptoptmp(1)
     real :: dummy_fc(1,1)
@@ -119,7 +118,6 @@ contains
       write(iulog, *) 'nx,ny,nk: ', nx, ny, nk
       write(iulog, *) 'istep: ', istep
       write(iulog, *) 'itimei, ihr1, ihr2:', itimei, ihr1, ihr2
-      write(iulog, *) 'kfb,ifb:', kfb, ifb
       if (ntav2 > 0) write(iulog, fmt='(7(1x,i4),1x,i6,2i5)') (iavail(ntav2))
       flush(iulog)
     end if
