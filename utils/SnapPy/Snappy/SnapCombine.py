@@ -42,7 +42,7 @@ def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
     """Resolve run_ids to snap.nc file paths.
 
     Scans ${LF_PROD_DIR}/atom/dsa_exchange/runs/ for directories with names
-    matching pattern {datestamp:%Y%m%dT%H%M%S}_{runid}, extracts run_ids, and
+    matching pattern {datestamp:%Y-%m-%dT%H%M%S}_{runid}, extracts run_ids, and
     builds a mapping to snap.nc files.
 
     Returns a list of resolved file paths sorted by run_id.
@@ -70,8 +70,8 @@ def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
     if not runs_dir.exists():
         raise SnapCombineError(f"runs directory not found: {runs_dir}")
 
-    # Pattern: {datestamp}_{runid} where datestamp is %Y%m%dT%H%M%S
-    pattern = re.compile(r"^(\d{8}T\d{6})_(.+)$")
+    # Pattern: {datestamp}_{runid} where datestamp is %Y-%m-%dT%H%M%S
+    pattern = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{6})_(.+)$")
 
     # Build mapping: run_id -> list of (dir_path, file_path) tuples
     run_id_map = {}

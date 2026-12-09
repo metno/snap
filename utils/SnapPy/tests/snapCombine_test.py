@@ -177,11 +177,11 @@ def test_resolve_run_ids_to_files_basic(tmp_path):
     runs_dir.mkdir(parents=True)
 
     # Create test run directories with snap.nc files
-    run1_dir = runs_dir / "20261207T143000_run_alpha"
+    run1_dir = runs_dir / "2026-12-07T143000_run_alpha"
     run1_dir.mkdir()
     (run1_dir / "snap.nc").touch()
 
-    run2_dir = runs_dir / "20261207T150000_run_beta"
+    run2_dir = runs_dir / "2026-12-07T150000_run_beta"
     run2_dir.mkdir()
     (run2_dir / "snap.nc").touch()
 
@@ -228,11 +228,11 @@ def test_resolve_run_ids_to_files_ambiguous(tmp_path):
     runs_dir.mkdir(parents=True)
 
     # Create two runs with the same run_id but different timestamps
-    run1_dir = runs_dir / "20261207T143000_duplicate_id"
+    run1_dir = runs_dir / "2026-12-07T143000_duplicate_id"
     run1_dir.mkdir()
     (run1_dir / "snap.nc").touch()
 
-    run2_dir = runs_dir / "20261207T150000_duplicate_id"
+    run2_dir = runs_dir / "2026-12-07T150000_duplicate_id"
     run2_dir.mkdir()
     (run2_dir / "snap.nc").touch()
 
@@ -290,13 +290,13 @@ def test_main_with_runids(tmp_path, capsys):
     runs_dir.mkdir(parents=True)
 
     # Create run directories with snap.nc files symlinked or copied
-    run1_dir = runs_dir / "20261207T143000_test_run_1"
+    run1_dir = runs_dir / "2026-12-07T143000_test_run_1"
     run1_dir.mkdir()
     import shutil
 
     shutil.copy(str(f1), str(run1_dir / "snap.nc"))
 
-    run2_dir = runs_dir / "20261207T150000_test_run_2"
+    run2_dir = runs_dir / "2026-12-07T150000_test_run_2"
     run2_dir.mkdir()
     shutil.copy(str(f2), str(run2_dir / "snap.nc"))
 
