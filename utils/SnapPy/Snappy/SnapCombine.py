@@ -16,6 +16,7 @@ import os
 import re
 import sys
 import zipfile
+from pathlib import Path
 
 import netCDF4
 import numpy as np
@@ -30,9 +31,89 @@ _SKIP_VARS = ("time_of_arrival",)
 _SKIP_SUFFIX = "_acc_total_deposition"
 _GRID_VARS = ("x", "y", "longitude", "latitude", "rlon", "rlat", "lon", "lat")
 
+logger = logging.getLogger(__name__)
+
 
 class SnapCombineError(Exception):
     pass
+
+
+def resolve_run_ids_to_files(run_ids: list[str]) -> list[str]:
+    """Resolve run_ids to snap.nc file paths.
+
+    Scans ${LF_PROD_DIR}/atom/dsa_exchange/runs/ for directories with names
+    matching pattern {datestamp:%Y-%m-%dT%H%M%S}_{runid}, extracts run_ids, and
+    builds a mapping to snap.nc files.
+
+    Returns a list of resolved file paths sorted by run_id.
+    Raises SnapCombineError if there's ambiguity or if files cannot be found.
+    """
+    lf_prod_dir = os.environ.get("LF_PROD_DIR")
+    if not lf_prod_dir:
+        logger.warning("LF_PROD_DIR environment variable not set")
+        ppi_room = os.environ.get("PPIROOM")
+        if not ppi_room:
+            raise SnapCombineError(
+                "Neither LF_PROD_DIR nor PPIROOM environment variable is set"
+            )
+        lf_prod_dir = f"/lustre/metproduction{ppi_room}"
+        logger.info(
+            f"LF_PROD_DIR not set, using PPIROOM to construct path: {lf_prod_dir}"
+        )
+
+    lf_prod_dir = Path(lf_prod_dir)
+
+    if not lf_prod_dir.is_dir():
+        raise SnapCombineError(f"LF_PROD_DIR directory not found: {lf_prod_dir}")
+
+    runs_dir = lf_prod_dir / "atom" / "dsa_exchange" / "runs"
+    if not runs_dir.exists():
+        raise SnapCombineError(f"runs directory not found: {runs_dir}")
+
+    # Pattern: {datestamp}_{runid} where datestamp is %Y-%m-%dT%H%M%S
+    pattern = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{6})_(.+)$")
+
+    # Build mapping: run_id -> list of file_path
+    run_id_map = {}
+    for dir_entry in runs_dir.iterdir():
+        if not dir_entry.is_dir():
+            continue
+        match = pattern.match(dir_entry.name)
+        if not match:
+            continue
+        run_id = match.group(2)
+        snap_file = dir_entry / "snap.nc"
+        if snap_file.exists():
+            if run_id not in run_id_map:
+                run_id_map[run_id] = []
+            run_id_map[run_id].append(snap_file)
+
+    # Check for ambiguities and resolve requested run_ids
+    resolved = []
+    ambiguous = []
+    not_found = []
+
+    for req_id in run_ids:
+        if req_id not in run_id_map:
+            not_found.append(req_id)
+        elif len(run_id_map[req_id]) > 1:
+            ambiguous.append((req_id, run_id_map[req_id]))
+        else:
+            resolved.append((req_id, str(run_id_map[req_id][0])))
+
+    # Report issues
+    if ambiguous:
+        msg = "Ambiguous run_ids (multiple files found):\n"
+        for run_id, files in ambiguous:
+            msg += f"  {run_id}:\n"
+            for file_path in files:
+                msg += f"    {file_path}\n"
+        raise SnapCombineError(msg)
+
+    if not_found:
+        raise SnapCombineError(f"run_ids not found: {', '.join(not_found)}")
+
+    return resolved
 
 
 def _read_times(nc: netCDF4.Dataset) -> list[datetime.datetime]:
@@ -142,7 +223,7 @@ def _copy_attrs(src, dest):
         try:
             dest.setncattr(attr, src.getncattr(attr))
         except Exception:
-            logging.warning(f"unable to set attribute '{attr}', ignoring")
+            logger.warning(f"unable to set attribute '{attr}', ignoring")
 
 
 def _components(ncs: list[netCDF4.Dataset]) -> list[str]:
@@ -211,11 +292,11 @@ def snap_combine(
             with netCDF4.Dataset(outfile, "a") as nc:
                 add_toa_to_nc(nc)
         else:
-            logging.warning("only one time-step, not adding time_of_arrival")
+            logger.warning("only one time-step, not adding time_of_arrival")
 
     if grib_tag:
         if not recalc_toa:
-            logging.warning(
+            logger.warning(
                 "grib without --recalc-toa: time_of_arrival and total depositions missing"
             )
         if not grib_tag.endswith("_SNAP"):
@@ -320,7 +401,7 @@ def _write_combined(ncs, infiles, file_times, times, outfile):
                     if comp in decay:
                         rate = decay[comp]
                     else:
-                        logging.warning(
+                        logger.warning(
                             f"no decay-rate for '{comp}' found, not decaying {vname}"
                         )
                 _write_summed(
@@ -361,7 +442,7 @@ def _write_any(ncs, file_times, times, vname, out_v):
                 out_v[i, ...] = nc.variables[vname][ftimes.index(t), ...]
                 break
         else:
-            logging.info(f"time {t} not available for {vname}, left undefined")
+            logger.info(f"time {t} not available for {vname}, left undefined")
 
 
 def _isotopes_in_file(ncfile: str) -> list[int]:
@@ -382,7 +463,7 @@ def _isotopes_in_file(ncfile: str) -> list[int]:
             used.append(iso["isotope"])
     dropped = set(names).difference(used)
     if dropped:
-        logging.warning(f"dropping unknown isotopes for grib: {', '.join(dropped)}")
+        logger.warning(f"dropping unknown isotopes for grib: {', '.join(dropped)}")
     return isotopes
 
 
@@ -438,10 +519,34 @@ def main(argv=None):
         action="store_true",
         help="recalculate time_of_arrival and total depositions (as snapAddToa)",
     )
+    parser.add_argument(
+        "--runids",
+        action="store_true",
+        help="treat infiles as run_ids to resolve from ${LF_PROD_DIR}/atom/dsa_exchange/runs/",
+    )
     parser.add_argument("--loglevel", default="WARNING", help="logging level")
-    parser.add_argument("infiles", nargs="+", help="input snap.nc files")
+    parser.add_argument(
+        "infiles", nargs="*", help="input snap.nc files or run_ids (if --runids)"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.loglevel)
+
+    if not args.infiles:
+        parser.error("at least one input file or run_id is required")
+
+    # Resolve run_ids to files if --runids is specified
+    if args.runids:
+        try:
+            resolved = resolve_run_ids_to_files(args.infiles)
+            print("Run ID → File mapping:")
+            infiles = []
+            for run_id, filepath in resolved:
+                print(f"  {run_id} → {filepath}")
+                infiles.append(filepath)
+            args.infiles = infiles
+        except SnapCombineError as e:
+            print(f"snapCombine: error resolving run_ids: {e}", file=sys.stderr)
+            return 1
 
     try:
         snap_combine(args.infiles, args.output, args.grib, args.model, args.recalc_toa)
