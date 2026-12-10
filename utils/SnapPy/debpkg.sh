@@ -33,7 +33,7 @@ set -e
 #     # Roll out to one selected host
 #     $ ansible-playbook -i hosts --tags snap --limit ppi-vglserver-b3.met.no install-emergencymodels.yml
 #     # Check everything works
-#     $ ssh ppi-vglserver-b3.met.no
+#     $ ssh -X ppi-vglserver-b3.met.no
 #     $ snapPy
 #     $ exit #[Exit SSH]
 #     #Roll out to all hosts
