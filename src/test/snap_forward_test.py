@@ -92,7 +92,7 @@ class SnapEcEMEPForwardTestCase(SnapTestCase):
 
 class SnapEcEMEPEmersonForwardTestCase(SnapEcEMEPForwardTestCase):
     input: str = "snap.input_ecemep_emerson_fimex"
-    snapExpected: str = "snap_testdata/snap_ecemep_emerson_expected_20260304.nc"
+    snapExpected: str = "snap_testdata/snap_ecemep_emerson_expected_20261210.nc"
 
     def test_runfimex_async(self):
         d = tempfile.mkdtemp()
@@ -119,13 +119,13 @@ class SnapEcEMEPEmersonForwardTestCase(SnapEcEMEPForwardTestCase):
 
 class SnapEcGlobalForwardTestCase(SnapEcEMEPForwardTestCase):
     input: str = "snap.input_ecglobal_emerson_fimex"
-    snapExpected: str = "snap_testdata/snap_meps_interpolated_expected_20251125.nc"
+    snapExpected: str = "snap_testdata/snap_meps_interpolated_expected_20261210.nc"
     check_output: bool = False
 
 
 class SnapMEPSForwardTestCase(SnapEcEMEPForwardTestCase):
     input: str = "snap.input_meps_fimex"
-    snapExpected: str = "snap_testdata/snap_meps_interpolated_expected_20251125.nc"
+    snapExpected: str = "snap_testdata/snap_meps_interpolated_expected_20261210.nc"
     variables: list[str] = [
         "instant_height_boundary_layer",
         "precipitation_amount_acc",

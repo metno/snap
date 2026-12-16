@@ -83,7 +83,7 @@ elemental subroutine drydep_precompute_meteo(surface_pressure, t2m, surface_stre
   roa = surface_pressure / (t2m * R) !> [kg/m^3]
   my = visc(t2m)/10 !>  Dynamic viscosity of air [kg/(m s)]  !Or visc(288)/10 - decide
   nu = my / roa !> Kinematic viscosity of air [m^2/s]   !Or ny = 1.5e-5 defined above
-  ustar = surface_stress / sqrt(roa)
+  ustar = sqrt(surface_stress / roa)
   monin_obukhov_length = - roa * CP * t2m * (ustar**3) / (k * grav * hflux)
   raero = aerodynres(monin_obukhov_length, ustar, real(z0, real64))
 

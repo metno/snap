@@ -53,8 +53,8 @@ program testDryDep
 
   ps2 = 1013.25 ! hPa
   t2m = 280.0 ! K
-  yflux = 1.0 ! N /m2
-  xflux = 1.0 ! N /m2
+  yflux = 0.2 ! N /m2
+  xflux = 0.1 ! N /m2
   surface_stress = HYPOT(yflux, xflux) ! N /m2
   z0 = 0.1 ! m
   hflux = 100.0 ! W hr/m2
@@ -65,8 +65,8 @@ program testDryDep
   call drydep_precompute_particle(ps2*100., t2m, &
     ustar, raero, my, nu, itimefi, &
     def_comp(1), classnr, vd_dep)
-  if (abs(vd_dep - 1.5790e-2) .gt. 1.0e-5) then
-    print *, "Error in dry-dep velocity for gas phase Cs137: ", vd_dep, abs(vd_dep - 1.5790e-2)
+  if (abs(vd_dep - 5.5582e-3) .gt. 1.0e-5) then
+    print *, "Error in dry-dep velocity for gas phase Cs137: ", vd_dep, abs(vd_dep - 5.5582e-3)
     stop 2
   end if
   ! iodine
