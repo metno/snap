@@ -1,9 +1,11 @@
 import copy
 import datetime
 import os
+import re
 import subprocess
 from logging import getLogger
 
+from Snappy.EEMEP.PostProcess import notify_victoriamagellan
 from Snappy.EEMEP.SnapAshResources import SnapAshResources
 from Snappy.EEMEP.VolcanoRun import Eruption, VolcanoXML
 
@@ -148,6 +150,7 @@ class SnapVolcanoTranslator:
 
         return (snap_start, all_lower, all_upper)
 
+
     def run(self, snapnc: str = "snap.nc") -> int:
         """
         The run method is a convenient method to actually run bsnap_naccident and
@@ -181,6 +184,15 @@ class SnapVolcanoTranslator:
                 ifile = os.path.join(self.volcano.outputDir, "snap.nc")
                 ofile = os.path.join(self.volcano.outputDir, snapnc)
                 os.rename(ifile, ofile)
+                #extract timestamp
+                match = re.search(r'snapash_(\d{8}T\d{6}).nc', snapnc)
+                if match:
+                    timestamp = match.group(1)
+                    try:
+                        notify_victoriamagellan(ofile,timestamp)
+                    except Exception as e:
+                        logger.warning(f"could not notify victoria.magellan: {e}")
+
         return proc.returncode
 
 
