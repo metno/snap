@@ -281,7 +281,7 @@ m=combined t=fimex format=netcdf f={self.lastOutputDir}/snapCombined.nc
 
         self.snap_update = SnapUpdateThread(self)
         self.snap_update.update_log_signal.connect(self.update_log)
-        self.snap_update.start(QThread.LowPriority)
+        self.snap_update.start(QThread.Priority.LowPriority)
 
     def update_log_query(self, qDict):
         # MainBrowserWindow._default_form_handler(qDict)

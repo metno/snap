@@ -470,7 +470,7 @@ class Controller:
 
         self.model_update = _UpdateThread(self)
         self.model_update.update_log_signal.connect(self.update_log)
-        self.model_update.start(QThread.LowPriority)
+        self.model_update.start(QThread.Priority.LowPriority)
 
         if snapsetup != "":
             self.write_log(f"starting a background snapash run in {self.lastOutputDir}")
