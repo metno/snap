@@ -50,9 +50,6 @@ class MainBrowserWindow(QtWidgets.QMainWindow):
         self.bt_back.setHidden(True)
         self.bt_ahead.setHidden(True)
         self.tb_url.setHidden(True)
-        #         self.horizontalLayout.addWidget(self.bt_back)
-        #         self.horizontalLayout.addWidget(self.bt_ahead)
-        #         self.horizontalLayout.addWidget(self.tb_url)
         self.gridLayout.addLayout(self.horizontalLayout)
 
         self.webview = QtWebEngineWidgets.QWebView()
@@ -66,10 +63,6 @@ class MainBrowserWindow(QtWidgets.QMainWindow):
         self.webview.urlChanged.connect(self.url_changed)
 
         self.set_form_handler(self._default_form_handler)
-
-        # self.default_url = "https://dokit.met.no/fou/kl/prosjekter/eemep/esnap_userdoc"
-        # self.tb_url.setText(self.default_url)
-        # self.browse()
 
     def browse(self):
         """browse an url"""
