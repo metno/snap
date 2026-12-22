@@ -5,7 +5,7 @@ import logging
 import sys
 
 import Snappy.EEMEP.Controller
-from PyQt5 import QtGui, QtWidgets
+from PyQt6 import QtGui, QtWidgets
 from Snappy.SnapController import SnapController
 from Snappy.SnapControllerInverse import SnapControllerInverse
 
@@ -24,4 +24,4 @@ if __name__ == "__main__":
     tabs.show()
     logging.basicConfig(level=logging.DEBUG)
 
-    sys.exit(app.exec_())
+    sys.exit(app.exec())

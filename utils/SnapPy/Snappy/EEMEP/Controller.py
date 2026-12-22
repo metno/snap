@@ -9,11 +9,8 @@ import sys
 import time
 import traceback
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import (
-    QThread,
-    pyqtSignal,
-)
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import QThread, pyqtSignal
 
 import Snappy.Utils
 from Snappy.BrowserWidget import BrowserWidget
@@ -216,7 +213,7 @@ class Controller:
         self.update_log_query({})
 
     def _create_form_handler(self):
-        def handler(queryDict):
+        def handler(qDict: dict):
             """a form-handler with closure for self"""
             options = {
                 "Run": self.run_eemep_query,
@@ -224,10 +221,6 @@ class Controller:
                 "Cancel+active": self.cancel_first_in_queue,
                 "Cancel+submitted": self.cancel_submitted,
             }
-            # mapping from QList<QPair> to simple dictionary
-            qDict = dict()
-            for key, value in queryDict:
-                qDict[key] = value
             # calling the correct handler depending on the module
             try:
                 options[qDict["action"]](qDict)

@@ -61,5 +61,5 @@ setup(
             "snapCombine = Snappy.SnapCombine:main",
         ]
     },
-    extras_require={"test": ["pytest>=7.0"], "gui": ["PyQt5>=5.15"]},
+    extras_require={"test": ["pytest>=7.0"], "gui": ["PyQt6>=6.0"]},
 )
