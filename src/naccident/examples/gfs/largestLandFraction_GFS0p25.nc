@@ -1,0 +1,1 @@
+../../../../utils/SnapPy/Snappy/resources/landfractions/largestLandFraction_GFS0p25.nc
