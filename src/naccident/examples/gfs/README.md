@@ -29,6 +29,12 @@ for x in 03 06 09 12 15 18 21 24 27 30 33 36 39 42 45 48 51; do
 # precipition and surface pressure
    wget -O surf.grib$x "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?file=gfs.t00z.pgrb2.0p25.f0$x&lev_surface=on&var_PRATE=on&var_PRES=on&var_PRMSL=on&subregion=&leftlon=-10&rightlon=50&toplat=80&bottomlat=50&dir=%2Fgfs.${DATE}%2F${HOUR}%2Fatmos"
 
+# hbl and dry-dep parameters (flux/sensible heat/surface roughness/t2m)
+   wget -O ddep.grib$x "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?file=gfs.t00z.pgrb2.0p25.f0$x&lev_surface=on&var_HPBL=on&var_UFLX=on&var_VFLX=on&var_SHTFL=on&var_SFCR=on&subregion=&leftlon=-10&rightlon=50&toplat=80&bottomlat=50&dir=%2Fgfs.${DATE}%2F${HOUR}%2Fatmos"
+
+# 2m temp
+   wget -O t2m.grib$x "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?file=gfs.t00z.pgrb2.0p25.f0$x&lev_2_m_above_ground=on&var_TMP=on&subregion=&leftlon=-10&rightlon=50&toplat=80&bottomlat=50&dir=%2Fgfs.${DATE}%2F${HOUR}%2Fatmos"
+
 done
 
 # cat all grib-files together, can be mixed from different model-runs
@@ -62,6 +68,20 @@ fimex --input.file=gfs_0p25deg_pl_${DATE}T${HOUR}Z.nc --input.config=sigmaHybrid
 
 ```
 
+## Create a file with surface classes for your region (hear (-10,50)x()
+
+```sh
+fimex --input.file=largestLandFraction_GFS0p25.nc \
+      --output.file=largestLandFraction.nc \
+      --output.type=nc4 \
+      --interpolate.projString="+proj=latlon +R=6371000" \
+      --interpolate.method=nearestneighbor \
+      --interpolate.xAxisValues=-10,-9.75,...,50 \
+      --interpolate.yAxisValues=50,50.25,...,80 \
+      --interpolate.xAxisUnit=degrees_east \
+      --interpolate.yAxisUnit=degrees_north
+
+```
 
 ## Run the snap-model
 

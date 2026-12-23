@@ -488,12 +488,13 @@ GRAVITY.FIXED.M/S=0.0002
                 self.directory, "landfractions", "largestLandFraction_Meps2p5.nc"
             )
         elif metmodel == MetModel.Icon0p25Global:
-            largest_landfraction_file = os.path.join(
-                self.directory, "landfractions", "largestLandFraction_Icon0p25Global.nc"
-            )
-        elif metmodel == MetModel.GfsGribFilter:
-            # no setup needed, autdetection in snap
+            # no landfraction-file for Icon, not all ddep parameters in meteo
             pass
+        elif metmodel == MetModel.GfsGribFilter:
+            # landfraction already in DSA/NRPA domain, interpolation currently not supported
+            largest_landfraction_file = os.path.join(
+                self.directory, "landfractions", "largestLandFraction_GFS0p25_DSA.nc"
+            )
         elif metmodel == MetModel.Era5Nancy:
             # uses the same as global, with interpolation to nevada/nancy-files
             if "FIMEX.INTERPOLATION" not in interpolation.upper():

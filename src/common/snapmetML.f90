@@ -388,6 +388,19 @@ module snapmetML
 !.. non accumulated precipitation rates in m/s
       met_params%precstrativrt = 'precipitation_flux'
       met_params%precconvrt = ''
+      met_params%xflux = 'downward_eastward_momentum_flux_in_air'
+      met_params%xflux_is_accumulated = .true.
+      met_params%yflux = 'downward_northward_momentum_flux_in_air'
+      met_params%yflux_is_accumulated = .true.
+
+      met_params%t2m = 'air_temperature_2m'
+      met_params%z0 = 'surface_roughness_length'
+      met_params%hflux = 'surface_upward_sensible_heat_flux'
+      met_params%hflux_is_accumulated = .false.
+      met_params%hflux_is_downward = .false.
+      met_params%hbl = 'atmosphere_boundary_layer_thickness'
+
+
 !..get grid parameters from field identification
 ! set as long as sortfield still is called
 !..get grid parameters from field identification
