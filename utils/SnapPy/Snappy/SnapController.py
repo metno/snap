@@ -513,7 +513,6 @@ TIME.RUN = {qDict["runTime"]}h
         self.snap_update.start(QThread.Priority.LowPriority)
 
     def update_log_query(self, qDict):
-        # MainBrowserWindow._default_form_handler(qDict)
         self.write_log("updating...")
         if os.path.isfile(os.path.join(self.lastOutputDir, "snap.log.out")):
             lfh = open(os.path.join(self.lastOutputDir, "snap.log.out"))

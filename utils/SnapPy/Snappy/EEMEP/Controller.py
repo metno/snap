@@ -118,9 +118,6 @@ class Controller:
         )
 
     def update_log_query(self, qDict):
-        # MainBrowserWindow._default_form_handler(qDict)
-        # self.write_log("updating...")
-
         if os.path.isfile(self.volcano_logfile):
             current_size = os.path.getsize(self.volcano_logfile)
 

@@ -1,26 +1,27 @@
-"""
-********************* BrowserWidget ************************
-
-A simpel Web Browser as interface-tab using javascript callbacks
-to get the information back to python
-
-*******************************************************************
-"""
-
+import logging
 import sys
 
 from PyQt6 import QtCore, QtWidgets
 from PyQt6.QtWebEngineCore import QWebEnginePage
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+logger = logging.getLogger(__name__)
 
-class StartWebPage(QWebEnginePage):
+
+class FormHandlingWebPage(QWebEnginePage):
+    """
+    A web-page which signals for submitted Forms but does not change the URL.
+    """
+
     formSubmitted = QtCore.pyqtSignal(QtCore.QUrl)
 
     def __init__(self):
         super().__init__()
 
     def acceptNavigationRequest(self, url, nav_type, is_main_frame):
+        """Handle all submitted HTML-Forms by signalling, but don't
+        change go to another URL
+        """
         if nav_type == self.NavigationType.NavigationTypeFormSubmitted:
             # signal event
             self.formSubmitted.emit(url)
@@ -30,10 +31,13 @@ class StartWebPage(QWebEnginePage):
 
 
 class BrowserWidget(QtWidgets.QWidget):
+    """A simple browser widget to be used within tabs. Submitted Forms will be
+    handled by the provided form handler `set_form_handler`.
+
+    The content of the browser widget can be set using the set_html method.
+    """
+
     def __init__(self):
-        """
-        Create main window with browser and a button
-        """
         super().__init__()
 
         self.layout = QtWidgets.QHBoxLayout()
@@ -42,28 +46,11 @@ class BrowserWidget(QtWidgets.QWidget):
         self.webview = QWebEngineView()
         self.layout.addWidget(self.webview)
 
-        self.webview.urlChanged.connect(self.url_changed)
-
         self.set_form_handler(self._default_form_handler)
-
-        # self.default_url = "https://dokit.met.no/fou/kl/prosjekter/eemep/esnap_userdoc"
-        # self.tb_url.setText(self.default_url)
-        # self.browse()
-
-    def browse(self):
-        """browse an url"""
-        url = self.tb_url.text() if self.tb_url.text() else self.default_url
-        self.webview.setPage(StartWebPage())
-        self.webview.load(QtCore.QUrl(url))
-        self.webview.show()
-
-    def url_changed(self, url):
-        """Triggered when the url is changed"""
-        pass
 
     def set_html(self, text: str):
         """set html string"""
-        self.web_page = StartWebPage()
+        self.web_page = FormHandlingWebPage()
         self.webview.setPage(self.web_page)
         self.webview.page().formSubmitted.connect(self._handle_formSubmitted)
         self.webview.setHtml(text)
@@ -81,12 +68,11 @@ class BrowserWidget(QtWidgets.QWidget):
         self.webview.page().runJavaScript(jscript)
 
     def _handle_formSubmitted(self, url):
-        # I don't manage to get the right query strings from the web-page
-        print("handleFromSubmitted:" + url.toString())
+        logger.debug("handleFromSubmitted:" + url.toString())
         items = QtCore.QUrlQuery(url).queryItems(
             QtCore.QUrl.ComponentFormattingOption.FullyDecoded
         )
-        print("Query items: ", dict(items))
+        logger.debug("Query items: %s", dict(items))
         self.form_handler(dict(items))
 
 
