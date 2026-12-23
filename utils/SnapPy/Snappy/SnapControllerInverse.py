@@ -7,8 +7,8 @@ import re
 import sys
 from time import gmtime, strftime
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import (
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import (
     QThread,
     QThreadPool,
 )
@@ -281,10 +281,9 @@ m=combined t=fimex format=netcdf f={self.lastOutputDir}/snapCombined.nc
 
         self.snap_update = SnapUpdateThread(self)
         self.snap_update.update_log_signal.connect(self.update_log)
-        self.snap_update.start(QThread.LowPriority)
+        self.snap_update.start(QThread.Priority.LowPriority)
 
     def update_log_query(self, qDict):
-        # MainBrowserWindow._default_form_handler(qDict)
         self.write_log("updating...")
         if os.path.isfile(os.path.join(self.lastOutputDir, "snap.log.out")):
             lfh = open(os.path.join(self.lastOutputDir, "snap.log.out"))
@@ -296,13 +295,9 @@ m=combined t=fimex format=netcdf f={self.lastOutputDir}/snapCombined.nc
         self.update_log_query({})
 
     def _create_snap_form_handler(self):
-        def handler(queryDict):
+        def handler(qDict: dict):
             """a form-handler with closure for self"""
             options = {"Run": self.run_snap_query, "Update": self.update_log_query}
-            # mapping from QList<QPair> to simple dictionary
-            qDict = dict()
-            for key, value in queryDict:
-                qDict[key] = value
             # calling the correct handler depending on the module
             try:
                 options[qDict["action"]](qDict)

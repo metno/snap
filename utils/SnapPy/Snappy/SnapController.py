@@ -9,8 +9,8 @@ import traceback
 import urllib.parse
 from time import gmtime, strftime
 
-from PyQt5 import QtWidgets
-from PyQt5.QtCore import (
+from PyQt6 import QtWidgets
+from PyQt6.QtCore import (
     QIODevice,
     QProcess,
     QProcessEnvironment,
@@ -68,11 +68,11 @@ class SnapRun:
         proc.setWorkingDirectory(snap_controller.lastOutputDir)
         proc.setStandardOutputFile(
             os.path.join(snap_controller.lastOutputDir, "snap.log.out"),
-            QIODevice.Append,
+            QIODevice.OpenModeFlag.Append,
         )
         proc.setStandardErrorFile(
             os.path.join(snap_controller.lastOutputDir, "snap.log.out"),
-            QIODevice.Append,
+            QIODevice.OpenModeFlag.Append,
         )
         env = QProcessEnvironment.systemEnvironment()
         env.insert("OMP_NUM_THREADS", "2")
@@ -138,7 +138,7 @@ class SnapController:
             # start background logging thread
             self.snap_update = SnapUpdateThread(self)
             self.snap_update.update_log_signal.connect(self.update_log)
-            self.snap_update.start(QThread.LowPriority)
+            self.snap_update.start(QThread.Priority.LowPriority)
         else:
             self._met_finished_run_snap()
 
@@ -230,10 +230,12 @@ m=SNAP.current t=fimex format=netcdf f={self.lastOutputDir}/snap.nc
             proc = QProcess()
             proc.setWorkingDirectory(os.path.join(prod_dir))
             proc.setStandardOutputFile(
-                os.path.join(self.lastOutputDir, "snap.log.out"), QIODevice.Append
+                os.path.join(self.lastOutputDir, "snap.log.out"),
+                QIODevice.OpenModeFlag.Append,
             )
             proc.setStandardErrorFile(
-                os.path.join(self.lastOutputDir, "snap.log.out"), QIODevice.Append
+                os.path.join(self.lastOutputDir, "snap.log.out"),
+                QIODevice.OpenModeFlag.Append,
             )
             proc.start(f"bdiana{diVersion}", ["-i", dianaIn, "-s", "diana.setup"])
             proc.waitForFinished(-1)
@@ -508,10 +510,9 @@ TIME.RUN = {qDict["runTime"]}h
 
         self.snap_update = SnapUpdateThread(self)
         self.snap_update.update_log_signal.connect(self.update_log)
-        self.snap_update.start(QThread.LowPriority)
+        self.snap_update.start(QThread.Priority.LowPriority)
 
     def update_log_query(self, qDict):
-        # MainBrowserWindow._default_form_handler(qDict)
         self.write_log("updating...")
         if os.path.isfile(os.path.join(self.lastOutputDir, "snap.log.out")):
             lfh = open(os.path.join(self.lastOutputDir, "snap.log.out"))
@@ -523,15 +524,15 @@ TIME.RUN = {qDict["runTime"]}h
         self.update_log_query({})
 
     def _create_snap_form_handler(self):
-        def handler(queryDict):
+        def handler(qDict: dict):
             """a form-handler with closure for self"""
             options = {"Run": self.run_snap_query, "Update": self.update_log_query}
-            # mapping from QList<QPair> to simple dictionary
-            qDict = dict()
-            for key, value in queryDict:
-                if key == "explosion_type":
-                    value = urllib.parse.unquote_plus(value)
-                qDict[key] = value
+
+            if "explosion_type" in qDict:
+                qDict["explosion_type"] = urllib.parse.unquote_plus(
+                    qDict["explosion_type"]
+                )
+
             # calling the correct handler depending on the module
             try:
                 options[qDict["action"]](qDict)
@@ -566,4 +567,4 @@ if __name__ == "__main__":
     logger.info(f"threads: {QThreadPool.globalInstance().maxThreadCount()}")
     app = QtWidgets.QApplication(sys.argv)
     ctr = SnapController()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
