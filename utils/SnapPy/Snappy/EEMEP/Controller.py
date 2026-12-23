@@ -334,7 +334,7 @@ class Controller:
         self.write_log(
             f"working with {volcano:s} (lat={latf:.2f}N lon={lonf:.2f}E) starting at {startTime:s}"
         )
-
+        
         # Get cloud height if supplied and calculate eruption rate
         if qDict["cloudheight"]:
             try:
@@ -346,6 +346,12 @@ class Controller:
                 self.write_log(
                     "WARNING: Ash cloud height supplied with fraction. Please check that you supplied meters, not km!"
                 )
+
+            if qDict["sourceheight"]:
+                try:
+                    altf = float(qDict["sourceheight"])
+                except Exception:
+                    errors += f"cannot interpret sourceheight (m): {qDict['sourceheight']}\n"
 
             if qDict["cloudheight_datum"] == "mean_sea_level":
                 # Interpret cloud height as above sea level
@@ -362,9 +368,15 @@ class Controller:
             else:
                 errors += f"cannot interpret cloud height datum: {qDict['cloudheight_datum']:s}"
 
-            # rate in kg/s from Mastin et al. 2009, formular (1) and a volume (DRE) (m3) to
-            # mass (kg) density of 2500kg/m3
-            rate = 2500.0 * ((0.5 * max(0, cheight) / 1000.0) ** (1.0 / 0.241))
+            if qDict["rate"]:
+                try:
+                    rate = float(qDict["rate"])
+                except Exception:
+                    errors += f"cannot interpret rate (kg/s): {qDict['rate']}\n"
+            else:
+                # rate in kg/s from Mastin et al. 2009, formular (1) and a volume (DRE) (m3) to
+                # mass (kg) density of 2500kg/m3
+                rate = 2500.0 * ((0.5 * max(0, cheight) / 1000.0) ** (1.0 / 0.241))
         else:
             cheight = float(volctype["H"]) * 1000  # km -> m
             rate = float(volctype["dM/dt"])
