@@ -14,8 +14,8 @@ module drydepml
     requires_landfraction_file, lookup_z0
 
   integer, parameter, public :: DRYDEP_SCHEME_UNDEFINED = 0
-  integer, parameter, public :: DRYDEP_SCHEME_OLD = 1
-  integer, parameter, public :: DRYDEP_SCHEME_NEW = 2
+  integer, parameter, public :: DRYDEP_SCHEME_OLD = 1 ! outdated scheme
+  integer, parameter, public :: DRYDEP_SCHEME_CONST_VD = 2
   integer, parameter, public :: DRYDEP_SCHEME_EMERSON = 5
 
   !> The active dry deposition scheme
@@ -49,7 +49,7 @@ subroutine drydep(tstep, part, kernel, lost_activity)
   real, intent(out) :: lost_activity
 
   if (drydep_scheme == DRYDEP_SCHEME_OLD) call drydep1(part)
-  if (drydep_scheme == DRYDEP_SCHEME_NEW) call drydep2(tstep, part, kernel, lost_activity)
+  if (drydep_scheme == DRYDEP_SCHEME_CONST_VD) call drydep2(tstep, part, kernel, lost_activity)
   if (drydep_scheme == DRYDEP_SCHEME_EMERSON) call drydep_nonconstant_vd(tstep, vd_dep, part, kernel, lost_activity)
 end subroutine
 
