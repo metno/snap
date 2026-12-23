@@ -20,12 +20,12 @@
 ! FORWARD.OFF
 ! BOUNDARY.LAYER.FULL.MIX.OFF
 ! BOUNDARY.LAYER.FULL.MIX.ON
-! DRY.DEPOSITION.OLD  * deprecated
-! DRY.DEPOSITION.NEW  * deprecated
+! DRY.DEPOSITION.OLD  * deprecated since 2014
+! DRY.DEPOSITION.NEW  * deprecated since 2024
 ! DRY.DEPOSITION.SCHEME = emerson / const_vd / (outdated: new (which is now const_vd))
 ! DRY.DEPOSITION.SAVE
 ! DRY.DEPOSITION.LARGEST_LANDFRACTION_FILE = "landclasses.nc"
-! WET.DEPOSITION.NEW ! deprecated
+! WET.DEPOSITION.NEW ! deprecated since 2023
 ! WET.DEPOSITION.SCHEME = Bartnicki / Bartnicki-Takemura ! Default: Undefined
 ! WET.DEPOSITION.SAVE  ! Outputs wet scavenging rate (for 3D output only)
 ! TIME.STEP= 900.
