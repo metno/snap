@@ -542,19 +542,19 @@
     <parameter name="air_temperature_2m_water" type="float">
         <grib1 indicatorOfParameter="11" typeOfLevel="105" levelNo="772"/>
         <attribute name="long_name" value="Lake screen level temperature (LST)" type="string" />
-        <attribute name="standard_name" value="air_temperature" type="string" />   
+        <attribute name="standard_name" value="air_temperature" type="string" />
         <attribute name="units" value="K" type="string" />
     </parameter>
     <parameter name="air_temperature_2m_nature" type="float">
         <grib1 indicatorOfParameter="11" typeOfLevel="105" levelNo="802"/>
         <attribute name="long_name" value="Nature screen level temperature" type="string" />
-        <attribute name="standard_name" value="air_temperature" type="string" />   
+        <attribute name="standard_name" value="air_temperature" type="string" />
         <attribute name="units" value="K" type="string" />
     </parameter>
     <parameter name="air_temperature_2m_town" type="float">
         <grib1 indicatorOfParameter="11" typeOfLevel="105" levelNo="950"/>
         <attribute name="long_name" value="Town screen level temperature" type="string" />
-        <attribute name="standard_name" value="air_temperature" type="string" />   
+        <attribute name="standard_name" value="air_temperature" type="string" />
         <attribute name="units" value="K" type="string" />
     </parameter>
 
@@ -579,7 +579,7 @@
   </parameter>
 
     <!-- Zonal wind (33) -->
-  
+
     <parameter name="x_wind_10m" type="float">
         <grib1 indicatorOfParameter="33" typeOfLevel="105" levelNo="10"/>
        <grib2 discipline="0" parameterCategory="2" parameterNumber="2" typeOfLevel="103" levelNo="10"/>
@@ -624,7 +624,7 @@
     </parameter>
 
     <!-- Meridional wind (34) -->
-  
+
     <parameter name="y_wind_10m" type="float">
         <grib1 indicatorOfParameter="34" typeOfLevel="105" levelNo="10"/>
         <grib1 indicatorOfParameter="166" typeOfLevel="1" levelNo="0"/>
@@ -805,9 +805,9 @@
     <attribute name="standard_name" value="Max_precipitation" type="string" />
     <attribute name="units" value="kg/m^2" type="string" />
   </parameter>
-  
-  
-  
+
+
+
     <!-- Total precipitation  (61) -->
     <parameter name="precipitation_amount_acc_6h" type="float">
         <grib1 indicatorOfParameter="61" typeOfLevel="105" levelNo="0"/>
@@ -1134,7 +1134,7 @@
     <attribute name="standard_name" value="medium_type_cloud_area_fraction" type="string" />
     <attribute name="units" value="1" type="string" />
   </parameter>
-  
+
     <!-- High height cloud cover  (75) -->
     <parameter name="high_type_cloud_area_fraction" type="float">
         <grib1 indicatorOfParameter="75" typeOfLevel="105"/>
@@ -1165,7 +1165,7 @@
     <attribute name="standard_name" value="cloud_water_ml" type="string" />
     <attribute name="units" value="1" type="string" />
   </parameter>
-  
+
   <!-- Cloud base significant  (135) -->
   <parameter name="aiv.convection.base" type="float">
     <grib1 indicatorOfParameter="135" gribTablesVersionNo="151" typeOfLevel="105" levelNo="0"/>
@@ -1205,7 +1205,7 @@
     <attribute name="standard_name" value="visibility" type="string" />
     <attribute name="units" value="m" type="string" />
   </parameter>
-  
+
   <parameter name="visibility" type="float">
     <grib1 indicatorOfParameter="20" typeOfLevel="105" levelNo="2"/>
     <attribute name="long_name" value="Horizontal visibility" type="string" />
@@ -1248,7 +1248,9 @@
     <!-- Surface roughness length (83) -->
     <parameter name="surface_roughness_length" type="float">
         <grib1 indicatorOfParameter="83" typeOfLevel="105" levelNo="810"/>
-        <attribute name="long_name" value="Surface roughness length" type="string" /> 
+        <!-- gfs -->
+        <grib2 discipline="2" parameterCategory="0" parameterNumber="1" typeOfLevel="1"/>
+        <attribute name="long_name" value="Surface roughness length" type="string" />
         <attribute name="standard_name" value="surface_roughness_length" type="string" />
         <attribute name="units" value="m" type="string" />
     </parameter>
@@ -1426,21 +1428,42 @@
         <attribute name="units" value="W/m^2" type="string" />
     </parameter>
 
-    <!-- Momentum flux x-direction (124) --> 
+    <parameter name="surface_upward_sensible_heat_flux" type="float">
+        <!-- gfs grib2 -->
+        <grib2 discipline="0" parameterCategory="0" parameterNumber="11" typeOfLevel="1"/>
+        <attribute name="long_name" value="Accumulated upward sensible heat flux" type="string" />
+        <attribute name="standard_name" value="surface_upward_sensible_heat_flux" type="string" />
+        <attribute name="units" value="W/m^2" type="string" />
+    </parameter>
+
+    <!-- Momentum flux x-direction (124) -->
     <parameter name="downward_eastward_momentum_flux_in_air" type="float">
         <grib1 indicatorOfParameter="124" typeOfLevel="105" levelNo="0"/>
+        <!-- gfs grib2 -->
+       <grib2 discipline="0" parameterCategory="2" parameterNumber="17" typeOfLevel="1"/>
        <attribute name="long_name" value="Momentum flux x-direction" type="string" />
         <attribute name="standard_name" value="downward_eastward_momentum_flux_in_air" type="string" />
         <attribute name="units" value="N/m^2" type="string" />
     </parameter>
 
-    <!-- Momentum flux y-direction (125) --> 
+    <!-- Momentum flux y-direction (125) -->
     <parameter name="downward_northward_momentum_flux_in_air" type="float">
         <grib1 indicatorOfParameter="125" typeOfLevel="105" levelNo="0"/>
+        <!-- gfs grib2 -->
+       <grib2 discipline="0" parameterCategory="2" parameterNumber="18" typeOfLevel="1"/>
         <attribute name="long_name" value="Momentum flux y-direction" type="string" />
         <attribute name="standard_name" value="downward_northward_momentum_flux_in_air" type="string" />
         <attribute name="units" value="N/m^2" type="string" />
     </parameter>
+
+    <parameter name="atmosphere_boundary_layer_thickness" type="float">
+        <!-- gfs grib2 -->
+        <grib2 discipline="0" parameterCategory="3" parameterNumber="18" typeOfLevel="1"/>
+        <grib2 discipline="0" parameterCategory="3" parameterNumber="196" typeOfLevel="1"/>
+        <attribute name="long_name" value="Planetary boundary layer height" type="string"/>
+        <attribute name="units" value="m" type="string"/>
+    </parameter>
+
 
     <parameter name="atmosphere_convective_inhibition" type="float">
         <grib2 parameterCategory="7" parameterNumber="7" discipline="0" typeOfLevel="1"/>
@@ -1511,7 +1534,7 @@
     <attribute name="standard_name" value="specific_convective_available_potential_energy" type="string" />
     <attribute name="units" value="J/kg" type="string" />
   </parameter>
-  
+
   <!-- Probability thunderstorm (60) -->
   <parameter name="thunderprob" type="float">
     <grib1 indicatorOfParameter="60" typeOfLevel="105" levelNo="0"/>
@@ -1519,8 +1542,8 @@
     <attribute name="standard_name" value="thunder_prob" type="string" />
     <attribute name="units" value="1" type="string" />
   </parameter>
-  
-  
+
+
 
    <!-- Rain (181) -->
   <parameter name="rainfall_amount_acc" type="float">
@@ -1759,7 +1782,7 @@
         <attribute name="metno_name" value="duration_precipitation" type="string" />
         <attribute name="units" value="s" type="string" />
     </parameter>
-  
+
   <!--WAVE models-->
   <parameter name="significant_wave_height" type="float">
     <grib1 indicatorOfParameter="100" typeOfLevel="102" levelNo="0"/>
@@ -1767,7 +1790,7 @@
     <attribute name="metno_name" value="significant_wave_height" type="string" />
     <attribute name="units" value="m" type="string" />
   </parameter>
-  
+
   <!-- AIV specific-->
   <parameter name="aiv.convec2.top_temp" type="float">
     <grib1 indicatorOfParameter="138" gribTablesVersionNo="151" typeOfLevel="105" levelNo="0"/>
@@ -1838,7 +1861,7 @@
     <attribute name="standard_name" value="maximum_wind_height" type="string" />
     <attribute name="units" value="m" type="string" />
   </parameter>
-  
+
   <parameter name="aiv.maxu" type="float">
   <grib1 indicatorOfParameter="163" gribTablesVersionNo="151" typeOfLevel="105" levelNo="0"/>
   <attribute name="long_name" value="Maximum u" type="string" />

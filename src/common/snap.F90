@@ -20,12 +20,12 @@
 ! FORWARD.OFF
 ! BOUNDARY.LAYER.FULL.MIX.OFF
 ! BOUNDARY.LAYER.FULL.MIX.ON
-! DRY.DEPOSITION.OLD  * deprecated
-! DRY.DEPOSITION.NEW  * deprecated
-! DRY.DEPOSITION.SCHEME = emerson / new
+! DRY.DEPOSITION.OLD  * deprecated since 2014
+! DRY.DEPOSITION.NEW  * deprecated since 2024
+! DRY.DEPOSITION.SCHEME = emerson / const_vd / (outdated: new (which is now const_vd))
 ! DRY.DEPOSITION.SAVE
 ! DRY.DEPOSITION.LARGEST_LANDFRACTION_FILE = "landclasses.nc"
-! WET.DEPOSITION.NEW ! deprecated
+! WET.DEPOSITION.NEW ! deprecated since 2023
 ! WET.DEPOSITION.SCHEME = Bartnicki / Bartnicki-Takemura ! Default: Undefined
 ! WET.DEPOSITION.SAVE  ! Outputs wet scavenging rate (for 3D output only)
 ! TIME.STEP= 900.
@@ -203,7 +203,7 @@ PROGRAM bsnap
     WETDEP_INCLOUD_SCHEME_UNDEFINED, &
     wetdep_init => init
   USE drydepml, only: drydep, drydep_scheme, requires_landfraction_file, &
-          DRYDEP_SCHEME_OLD, DRYDEP_SCHEME_NEW, &
+          DRYDEP_SCHEME_OLD, DRYDEP_SCHEME_CONST_VD, &
           DRYDEP_SCHEME_EMERSON, DRYDEP_SCHEME_UNDEFINED, &
           largest_landfraction_file,  drydep_unload => unload
   USE gaussian_smoothingML, only: build_age_gaussian_kernel, initialize_gaussian_smoothing
@@ -1331,10 +1331,10 @@ contains
           drydep_scheme = DRYDEP_SCHEME_OLD
         case ('dry.deposition.new')
           !..dry.deposition.new
-          if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_NEW) goto 12
+          if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_CONST_VD) goto 12
           write(error_unit,*) "dry.deposition.new is deprecated, use dry.deposition.scheme=new"
           warning = .true.
-          drydep_scheme = DRYDEP_SCHEME_NEW
+          drydep_scheme = DRYDEP_SCHEME_CONST_VD
         case ('dry.deposition.scheme')
           if (.not. has_value) goto 12
           call to_lowercase(cinput(pname_start:pname_end))
@@ -1342,9 +1342,9 @@ contains
             case ('old')
               if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_OLD) goto 12
               drydep_scheme = DRYDEP_SCHEME_OLD
-            case ('new')
-              if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_NEW) goto 12
-              drydep_scheme = DRYDEP_SCHEME_NEW
+            case ('const_vd', 'new')
+              if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_CONST_VD) goto 12
+              drydep_scheme = DRYDEP_SCHEME_CONST_VD
             case ('emerson')
               if (drydep_scheme /= 0 .AND. drydep_scheme /= DRYDEP_SCHEME_EMERSON) goto 12
               drydep_scheme = DRYDEP_SCHEME_EMERSON
@@ -2383,7 +2383,7 @@ contains
             def_comp(m)%drydeprat, def_comp(m)%drydephgt
           ierror = 1
         end if
-      elseif (drydep_scheme == DRYDEP_SCHEME_NEW .AND. def_comp(m)%kdrydep == 1) then
+      elseif (drydep_scheme == DRYDEP_SCHEME_CONST_VD .AND. def_comp(m)%kdrydep == 1) then
         if (def_comp(m)%grav_type == GRAV_TYPE_FIXED .AND. def_comp(m)%gravityms > 0.) then
           i1 = i1 + 1
         elseif (def_comp(m)%grav_type == GRAV_TYPE_COMPUTED) then

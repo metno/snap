@@ -15,5 +15,22 @@
 <variable name="y_wind_10m" type="float"  shape="time latitude longitude" >
 </variable>
 
+<variable name="air_temperature_2m" type="float"  shape="time latitude longitude" >
+</variable>
+
+<variable name="downward_eastward_momentum_flux_in_air" type="float"  shape="time latitude longitude" >
+</variable>
+
+<variable name="downward_northward_momentum_flux_in_air" type="float"  shape="time latitude longitude" >
+</variable>
+
+<variable name="surface_upward_sensible_heat_flux" type="float"  shape="time latitude longitude" >
+</variable>
+
+<variable name="atmosphere_boundary_layer_thickness" type="float"  shape="time latitude longitude" >
+</variable>
+
+<variable name="surface_roughness_length" type="float"  shape="time latitude longitude" >
+</variable>
 
 </netcdf>
