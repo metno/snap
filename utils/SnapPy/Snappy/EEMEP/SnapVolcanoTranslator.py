@@ -184,14 +184,14 @@ class SnapVolcanoTranslator:
                 ifile = os.path.join(self.volcano.outputDir, "snap.nc")
                 ofile = os.path.join(self.volcano.outputDir, snapnc)
                 os.rename(ifile, ofile)
-                #extract timestamp
                 match = re.search(r'snapash_(\d{8}T\d{6}).nc', snapnc)
                 if match:
                     timestamp = match.group(1)
                     try:
-                        notify_victoriamagellan(ofile,timestamp)
+                        posted_url = notify_victoriamagellan(model="snap",finalfile=ofile,timestamp=timestamp)
+                        print(f"sent POST request to {posted_url}")
                     except Exception as e:
-                        logger.warning(f"could not notify victoria.magellan: {e}")
+                        print(f"could not notify victoria.magellan: {e}")
 
         return proc.returncode
 
