@@ -49,11 +49,12 @@ class Resources(ResourcesCommon):
         volcStrings = []
         for tag, site in sorted(self.volcs.items(), key=lambda t: t[1]["NAME"].upper()):
             volcStrings.append(
-                '<option value="{tag}">{site} ({lat:.2f},{lon:.2f})</option>\n'.format(
+                '<option value="{tag}">{site} ({lat:.2f},{lon:.2f},{alt})</option>\n'.format(
                     tag=tag,
                     site=site["NAME"],
                     lat=site["LATITUDE"],
                     lon=site["LONGITUDE"],
+                    alt=int(site["ELEV"])
                 )
             )
         self.startScreen = re.sub(

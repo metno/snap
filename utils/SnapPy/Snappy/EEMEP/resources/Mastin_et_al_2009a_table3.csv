@@ -42,8 +42,8 @@
 0104-01-,01,04,-01-,Elbrus,Russia-SW,Tephrochronology,43.33,N,, 42.45,E,5633,Stratovolcano,D6,S0
 0104-02-,01,04,-02-,Kasbek,Georgia,Tephrochronology,42.70,N,, 44.50,E,5050,Stratovolcano,D7,S0
 0104-03-,01,04,-03-,Kabargin_Oth_Group,Georgia,Holocene,42.55,N,*, 44.00,E,3650,Cinder cones,U,S0
-0104-04-,01,04,-04-,Unnamed,Georgia,Holocene,42.45,N,*, 44.25,E,3750,Cinder cones,U,S0
-0104-05-,01,04,-05-,Unnamed,Georgia,Holocene,41.55,N,*, 43.60,E,3400,Lava cones,U,S0
+0104-04-,01,04,-04-,Keli_Highland,Georgia,Holocene,42.45,N,*, 44.25,E,3750,Cinder cones,U,S0
+0104-05-,01,04,-05-,Samsari_Volcanic_Center,Georgia,Holocene,41.55,N,*, 43.60,E,3400,Lava cones,U,S0
 0104-06-,01,04,-06-,Aragats,Armenia,Holocene,40.53,N,, 44.20,E,4095,Stratovolcano,U,S0
 0104-07-,01,04,-07-,Ghegam_Ridge,Armenia,Anthropology,40.275,N,*, 44.75,E,3597,Volcanic field,D7,S0
 0104-08-,01,04,-08-,Dar_Alages,Armenia,Anthropology,39.70,N,*, 45.542,E,3329,Pyroclastic cones,D7,S0
@@ -1477,10 +1477,10 @@
 1705-01=,17,05,-01-,Kolbeinsey_Ridge,Iceland-N of,Historical,66.67,N,, 18.50,W,5,Submarine volcano,D4,U0
 1706-01=,17,06,-01-,Jan_Mayen,Atlantic-N-Jan Mayen,Historical,71.08,N,,  8.17,W,2277,Stratovolcano,D2,M0
 1707-01-,17,07,-01-,Unnamed,Arctic Ocean,Uncertain,88.27,N,, 65.60,W,-1500,Submarine volcano,?,U0
-1707-02-,17,07,-02-,Unnamed,Arctic Ocean,Holocene,85.58,N,, 85.00,E,-3800,Submarine volcano,U,U0
+1707-02-,17,07,-02-,East_Gakkel_Ridge_at_85E,Arctic Ocean,Holocene,85.58,N,, 85.00,E,-3800,Submarine volcano,U,U0
 1801-02=,18,01,-02-,Unnamed,Atlantic-N,Historical,49.00,N,, 34.50,W,-1650,Submarine volcano,D3,U0
 1801-03=,18,01,-03-,Unnamed,Atlantic-N,Uncertain,39.95,N,, 25.83,W,-2835,Submarine volcano,?,U0
-1801-04=,18,01,-04-,Unnamed,Atlantic-N,Historical,38.75,N,, 38.08,W,-4200,Submarine volcano,D3,U0
+1801-04=,18,01,-04-,Pico_Fracture_Zone,Atlantic-N,Historical,38.75,N,, 38.08,W,-4200,Submarine volcano,D3,U0
 1802-001,18,02,-001,Flores,Azores,Radiocarbon,39.462,N,, 31.216,W,914,Stratovolcanoes,D7,M0
 1802-002,18,02,-002,Corvo,Azores,Holocene,39.699,N,, 31.111,W,718,Stratovolcano,U,M0
 1802-01=,18,02,-01-,Fayal,Azores,Historical,38.60,N,, 28.73,W,1043,Stratovolcano,D2,S0
