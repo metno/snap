@@ -1,6 +1,7 @@
 import datetime
 import math
 import os
+import requests
 import shutil
 import sys
 from pathlib import Path
@@ -16,6 +17,34 @@ class StderrLogger:
     def _write_log(self, msg):
         print(msg, file=sys.stderr)
 
+
+def notify_victoriamagellan(model: str,finalfile: str, timestamp: str) -> str:
+    """Post request to victoria given final file path and timestamp"""
+    # example of a post request 
+    # curl -X 'POST' \
+    # 'https://victoria.magellan-staging.k8s.met.no/admin/volcano/eemep?volcano=65.05N_-16.783333333333335E&date=20261222T100002&model_type=ondemand&expire-after=1&block=false' \
+    # -H 'accept: */*' \
+    # -d ''
+    dir_name = os.path.basename(os.path.dirname(finalfile))
+    if "ondemand" in dir_name:
+        volcanoname = dir_name.split("_ondemand")[0]
+        model_type = "ondemand"
+    else:
+        volcanoname = dir_name
+        model_type = "daily"
+    if volcanoname:
+        if model == "eemep":
+            url_string= f"https://victoria.magellan.k8s.met.no/admin/volcano/{model}?volcano={volcanoname}&date={timestamp}&model_type={model_type}&expire-after=1&block=false"
+        else:
+            url_string= f"https://victoria.magellan.k8s.met.no/admin/volcano/{model}?volcano={volcanoname}&date={timestamp}&expire-after=1&block=false"  
+        headers = {"accept": "*/*"}
+        try:
+            r = requests.post(url_string, data="", headers=headers, timeout=300)
+            r.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            raise e
+        return url_string
+    return ""
 
 def _get_isotope_setup(isotope, type):
     """
@@ -76,7 +105,7 @@ class PostProcess:
     def __init__(
         self,
         path: str,
-        timestamp: datetime,
+        timestamp: datetime.datetime,
         is_npp: bool = False,
         logger=StderrLogger(),
     ):
@@ -113,6 +142,7 @@ class PostProcess:
         else:
             self.convert_files(instantFilename, averageFilename)
 
+
     def convert_files(self, instantFilename, averageFilename):
         """Run the postprocessing on the instant- and averageFilename files"""
         # rename files, make them available to further processes
@@ -138,6 +168,12 @@ class PostProcess:
         )
         os.rename(instantFilename, newInstFile)
         os.rename(averageFilename, newAvgFile)
+
+        try:
+            posted_url = notify_victoriamagellan(model="eemep",finalfile=newAvgFile,timestamp=timestamp)
+            self.logger._write_log(f"sent POST request to {posted_url}")
+        except Exception as e:
+            self.logger._write_log(f"could not notify victoria.magellan: {e}")
 
     def accumulate_and_toa_nuc_files(self, instantFilename, averageFilename) -> None:
         self.logger._write_log(f"Accumulating nuclear outputs found in {self.path}")
