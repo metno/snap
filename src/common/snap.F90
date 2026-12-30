@@ -49,8 +49,10 @@
 ! * RELEASE.BQ/STEP.COMP=
 ! MAX.PARTICLES.PER.RELEASE= 2000
 ! MAX.TOTALPARTICLES=2000000
+! MAX.TOTALPLUMES=50000
 ! REMOVE.RELATIVE.MASS.LIMIT= 0.02
 ! PARTICLES.SPLIT.HOURS= 24
+! PARTICLES.SPLIT.AUTOTUNE ! requires PARTICLES.SPLIT.HOURS; checks next split plus remaining releases
 ! * Input for multi-timesteps, multi-height releases
 ! RELEASE.FILE=release.txt
 ! RELEASE.COMPONENTS= 'CS137', 'XE133', ...
@@ -192,7 +194,7 @@ PROGRAM bsnap
   USE fldout_ncML, only: fldout_nc, initialize_output, accumulate_fields, &
                          massbalance_filename, fldout_unload => unload
   USE rmpartML, only: rmpart
-  USE split_particlesML, only: split_particles
+  USE split_particlesML, only: split_particles, split_particles_allowed
   USE checkdomainML, only: check_in_domain
   USE rwalkML, only: rwalk, rwalk_init
   USE milibML, only: xyconvert, GEO_PARAMS
@@ -210,7 +212,8 @@ PROGRAM bsnap
   USE decayML, only: decay, decayDeps
   USE posintML, only: posint
   USE releaseML, only: release, releases, tpos_bomb, nrelheight, mprel, &
-                       mplume, nplume, iplume, npart, mpart, release_t, iu_sourceterm, isourceterm
+                       mplume, nplume, iplume, npart, mpart, release_t, iu_sourceterm, isourceterm, &
+                       initialize_release_forecast
   USE init_random_seedML, only: init_random_seed
   USE snapfimexML, only: fimex_type => file_type, fimex_config => conf_file, fimex_interpolation => interpolation, fint
 #if defined(FIMEX)
@@ -250,11 +253,12 @@ PROGRAM bsnap
   integer :: nsteph, nstep, nstepr, output_interval_steps
   integer :: ihread, isteph, lstepr, iendrel, istep
   integer :: next_input_step
-  integer :: ifldout, idailyout = 0, split_particle_after_step, split_particle_hours
+  integer :: ifldout, idailyout = 0, split_particle_after_step, split_particle_hours = -1
   integer :: date_time(8)
   integer(int64) :: aligned_elapsed_seconds
   integer(int64) :: synoptic_interval_seconds
   logical :: warning = .false.
+  logical :: split_particle_autotune = .false.
   integer :: npartmax
   logical :: synoptic_output = .false.
   type(datetime_t) :: dt_output_reference
@@ -332,6 +336,11 @@ PROGRAM bsnap
   call read_inputfile(snapinput_unit)
 
   close (snapinput_unit)
+
+  if (split_particle_autotune .and. split_particle_hours < 0) then
+    write (error_unit, *) 'PARTICLES.SPLIT.AUTOTUNE requires nonnegative PARTICLES.SPLIT.HOURS'
+    call snap_error_exit()
+  endif
 
   write (error_unit, *) "SIMULATION_START_DATE: ", simulation_start
 
@@ -501,6 +510,7 @@ PROGRAM bsnap
   !..total no. of timesteps to release particles
   nstepr = nsteph*nhrel
 
+  if (split_particle_autotune) call initialize_release_forecast(nstep, nsteph, nstepr)
 
   !..information to log file
   write (iulog, *) 'nx,ny,nk:  ', nx, ny, nk
@@ -910,7 +920,17 @@ PROGRAM bsnap
 
     !..split particles after some time of transport
     if (split_particle_after_step > 0) then
-      call split_particles(split_particle_after_step)
+      if (split_particle_autotune) then
+        if (any(modulo(iplume(1:nplume)%ageInSteps, split_particle_after_step) == 0)) then
+          if (split_particles_allowed(split_particle_after_step, istep, iendrel == 0)) then
+            call split_particles(split_particle_after_step)
+          else
+            write (iulog, *) 'Particle splitting skipped: projected totals reach configured limits, step', istep
+          endif
+        endif
+      else
+        call split_particles(split_particle_after_step)
+      endif
     end if
     npartmax = max(npartmax, npart)
 
@@ -1784,6 +1804,9 @@ contains
           !..split particles after hours
           if (.not. has_value) goto 12
           read (cinput(pname_start:pname_end), *, err=12) split_particle_hours
+        case ('particles.split.autotune')
+          if (has_value) goto 12
+          split_particle_autotune = .true.
         case ('step.hour.input.min')
           !..step.hour.input.min=<hours>
           if (.not. has_value) goto 12

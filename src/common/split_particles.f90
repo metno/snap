@@ -19,9 +19,49 @@ module split_particlesML
   implicit none
   private
 
-  public split_particles
+  public split_particles, split_particles_allowed
 
   contains
+
+!> @brief Checks the currently eligible splits and remaining release totals.
+!>
+!> Later splits are reconsidered when they become eligible. Future releases
+!> are included from their precomputed profile counts.
+!> @param[in] split_interval Split interval in model timesteps.
+!> @param[in] current_step Current zero-based model timestep.
+!> @param[in] release_enabled Whether release() may create further plumes.
+!> @return True if these splits and remaining releases stay below both limits.
+logical function split_particles_allowed(split_interval, current_step, release_enabled) result(allowed)
+  use iso_fortran_env, only: int64
+  use releaseML, only: iplume, nplume, npart, mpart, mplume, remaining_release_counts
+
+  integer, intent(in) :: split_interval, current_step
+  logical, intent(in) :: release_enabled
+  integer :: npl
+  integer(int64) :: projected_particles, projected_plumes
+  integer(int64) :: split_particles, split_plumes, release_particles, release_plumes
+
+  allowed = .false.
+  if (split_interval <= 0) return
+
+  split_particles = 0_int64
+  split_plumes = 0_int64
+  do npl = 1, nplume
+    if (modulo(iplume(npl)%ageInSteps, split_interval) /= 0) cycle
+    split_plumes = split_plumes + 1_int64
+    if (iplume(npl)%start > 0 .and. iplume(npl)%end >= iplume(npl)%start) then
+      split_particles = split_particles + int(iplume(npl)%end - iplume(npl)%start + 1, int64)
+    endif
+  end do
+
+  release_particles = 0_int64
+  release_plumes = 0_int64
+  if (release_enabled) call remaining_release_counts(current_step, release_particles, release_plumes)
+  projected_particles = int(npart, int64) + split_particles + release_particles
+  projected_plumes = int(nplume, int64) + split_plumes + release_plumes
+  allowed = projected_particles < int(mpart, int64) .and. projected_plumes < int(mplume, int64)
+
+end function split_particles_allowed
 
 !> split particles after configurable number of steps to
 !> to be able to start with few particles close to the

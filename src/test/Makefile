@@ -33,7 +33,7 @@ snap_testdata/%.nc :
 	mkdir -p snap_testdata
 	curl --fail https://thredds.met.no/thredds/fileServer/metusers/heikok/$@ -o $@
 
-test: testdatetime testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos find_parameters_fi_test testGravSettling testDryDep  testWetDep testGaussianSmoothing bsnap_naccident $(TESTFILES)
+test: testdatetime testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos find_parameters_fi_test testGravSettling testDryDep  testWetDep testGaussianSmoothing testSplitParticles bsnap_naccident $(TESTFILES)
 	./testdatetime && \
 	./testDateCalc && \
 	./test_array_utils && \
@@ -45,6 +45,7 @@ test: testdatetime testDateCalc test_array_utils testGeoLatLonToGrid testHresLre
 	./testDryDep && \
 	./testGaussianSmoothing && \
 	./testWetDep && \
+	./testSplitParticles && \
 	python3 -m unittest -b -v snap_forward_test.py snap_datetime_test.py
 
 
@@ -82,9 +83,12 @@ testWetDep: testWetDep.o $(MODELOBJ)
 testGaussianSmoothing: testGaussianSmoothing.o $(MODELOBJ)
 	${F77} $(F77FLAGS) $(MODELOBJ) $< $(BLIBS) -o $@
 
+testSplitParticles: testSplitParticles.o $(MODELOBJ)
+	${F77} $(F77FLAGS) $(MODELOBJ) $< $(BLIBS) -o $@
+
 clean: clean_links
 	rm -f testdatetime
-	rm -f *.o *~ snap_batch_copy.F90 find_parameters_fi_test bsnap_naccident data/snap.nc data/snap_ecemep.nc data/snap.log testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos testWetDep
+	rm -f *.o *~ snap_batch_copy.F90 find_parameters_fi_test bsnap_naccident testSplitParticles data/snap.nc data/snap_ecemep.nc data/snap.log testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos testWetDep
 	rm -rf __pycache__
 
 distclean: clean
@@ -118,6 +122,9 @@ testWetDep.o: testWetDep.f90 $(MODELOBJ)
 	${F77} -c ${F77FLAGS} $(INCLUDES) $<
 
 testGaussianSmoothing.o: testGaussianSmoothing.f90 $(MODELOBJ)
+	${F77} -c ${F77FLAGS} $(INCLUDES) $<
+
+testSplitParticles.o: testSplitParticles.f90 $(MODELOBJ)
 	${F77} -c ${F77FLAGS} $(INCLUDES) $<
 
 .PHONY: clean distclean test install
