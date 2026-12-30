@@ -71,7 +71,10 @@ SNAP has around 55% of cache-misses, which is caused by non-linear access in `po
 ## Parallelization
 
 SNAP scales ok to up to 4 CPU on a laptop. Ensure that hyperthreads are not used with OMP_PLACES=cores.
-Thread affinity doesn't help (OMP_PROC_BIND=close)
+Thread affinity (OMP_PROC_BIND=close) doesn't help, thread spread (OMP_PROC_BIND=spread) hurts
+performance.
+
+Note: The artificial `snap_particles.input` releases 16 plumes, so it won't scale beyond 16 threads.
 
 Test with:
 ```
