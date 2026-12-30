@@ -74,6 +74,8 @@ SNAP scales ok to up to 4 CPU on a laptop. Ensure that hyperthreads are not used
 Thread affinity (OMP_PROC_BIND=close) doesn't help, thread spread (OMP_PROC_BIND=spread) hurts
 performance.
 
+Note: The artificial `snap_particles.input` releases 16 plumes, so it won't scale beyond 16 threads.
+
 Test with:
 ```
 for t in 1 2 4 8; do
