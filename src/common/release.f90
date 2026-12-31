@@ -103,7 +103,7 @@ module releaseML
 !> seconds since start of run when bomb-release occurs
   integer, save, public :: tpos_bomb = 0
 
-!> output unit for sourceterm file    
+!> output unit for sourceterm file
   integer, public :: iu_sourceterm, isourceterm = 0
   integer(int64), allocatable, save :: released_particles_through_step(:)
   integer(int64), allocatable, save :: released_plumes_through_step(:)
@@ -173,6 +173,7 @@ subroutine release_counts_at_step(istep, nsteps_per_hour, last_release_step, par
   plume_count = 0_int64
   if (.not. allocated(releases) .or. nsteps_per_hour < 1) return
   if (istep > last_release_step) return
+  if (size(releases) == 0) return ! avoid accessing an empty array
   if (istep < nint(releases(1)%frelhour * real(nsteps_per_hour))) return
   if (time_profile /= TIME_PROFILE_BOMB) then
     if (istep >= nint(releases(size(releases))%frelhour * real(nsteps_per_hour))) return
@@ -606,12 +607,12 @@ subroutine release(istep,nsteph,tf1,tf2,tnow,ierror)
     if (isourceterm == 1) then
       do n=1,ncomp
       !------------------ SOURCETERM
-        10 FORMAT(I7,A1,I7,A1,A15,A1,F8.3,A1,F8.3,A1,ES11.5)    
+        10 FORMAT(I7,A1,I7,A1,A15,A1,F8.3,A1,F8.3,A1,ES11.5)
         write (iu_sourceterm, 10) INT((istep)*(mtstep)),",", INT((istep+1)*(mtstep)),",", &
         run_comp(n)%defined%compname,",", hlower, ",", hupper, ",", pbq(n)*nrel(n)
       end do
     end if
-    
+
   ! c	write(error_unit,*) 'nparnum: ',nparnum
     write(iulog,*) 'nparnum: ',nparnum
   !      end if
