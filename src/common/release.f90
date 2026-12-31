@@ -21,7 +21,6 @@
 !>           The particles are spread in a cylinder volume if radius>0,
 !>     otherwise in a column
 module releaseML
-  use iso_fortran_env, only: int64
   use snapdimML, only: mcomp
   use snapfldMl, only: total_activity_released
   implicit none
@@ -105,8 +104,8 @@ module releaseML
 
 !> output unit for sourceterm file
   integer, public :: iu_sourceterm, isourceterm = 0
-  integer(int64), allocatable, save :: released_particles_through_step(:)
-  integer(int64), allocatable, save :: released_plumes_through_step(:)
+  integer, allocatable, save :: released_particles_through_step(:)
+  integer, allocatable, save :: released_plumes_through_step(:)
 
   contains
 
@@ -117,7 +116,7 @@ module releaseML
 subroutine initialize_release_forecast(final_step, nsteps_per_hour, last_release_step)
   integer, intent(in) :: final_step, nsteps_per_hour, last_release_step
   integer :: step
-  integer(int64) :: particles, plumes
+  integer :: particles, plumes
 
   if (allocated(released_particles_through_step)) deallocate(released_particles_through_step)
   if (allocated(released_plumes_through_step)) deallocate(released_plumes_through_step)
@@ -143,11 +142,11 @@ end subroutine initialize_release_forecast
 !> @param[out] plume_count Number of plumes scheduled after current_step.
 subroutine remaining_release_counts(current_step, particle_count, plume_count)
   integer, intent(in) :: current_step
-  integer(int64), intent(out) :: particle_count, plume_count
+  integer, intent(out) :: particle_count, plume_count
   integer :: step
 
-  particle_count = 0_int64
-  plume_count = 0_int64
+  particle_count = 0
+  plume_count = 0
   if (.not. allocated(released_particles_through_step)) return
   step = min(max(current_step, 0), ubound(released_particles_through_step, 1))
   particle_count = released_particles_through_step(ubound(released_particles_through_step, 1)) - &
@@ -165,12 +164,12 @@ end subroutine remaining_release_counts
 subroutine release_counts_at_step(istep, nsteps_per_hour, last_release_step, particle_count, plume_count)
   use snapparML, only: ncomp, time_profile, TIME_PROFILE_BOMB
   integer, intent(in) :: istep, nsteps_per_hour, last_release_step
-  integer(int64), intent(out) :: particle_count, plume_count
+  integer, intent(out) :: particle_count, plume_count
   integer :: nt, n, ih, particles_per_component
   real :: relbq(ncomp), radius, hupper, hlower, stemradius
 
-  particle_count = 0_int64
-  plume_count = 0_int64
+  particle_count = 0
+  plume_count = 0
   if (.not. allocated(releases) .or. nsteps_per_hour < 1) return
   if (istep > last_release_step) return
   if (size(releases) == 0) return ! avoid accessing an empty array
@@ -193,10 +192,10 @@ subroutine release_counts_at_step(istep, nsteps_per_hour, last_release_step, par
     call release_profile_values(istep, nsteps_per_hour, nt, ih, relbq, radius, hupper, hlower, stemradius)
     do n = 1, ncomp
       if (particles_per_component > 0 .and. relbq(n) > 0.0) then
-        particle_count = particle_count + int(particles_per_component, int64)
+        particle_count = particle_count + particles_per_component
       endif
     end do
-    plume_count = plume_count + 1_int64
+    plume_count = plume_count + 1
   end do
 end subroutine release_counts_at_step
 

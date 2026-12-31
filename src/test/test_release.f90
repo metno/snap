@@ -1,10 +1,9 @@
 program test_release
-  use iso_fortran_env, only: int64
   use releaseML, only: releases, nrelheight, mprel, initialize_release_forecast, remaining_release_counts
   use snapparML, only: ncomp, time_profile, TIME_PROFILE_CONSTANT, TIME_PROFILE_BOMB
   implicit none
 
-  integer(int64) :: particles, plumes
+  integer :: particles, plumes
   integer :: i
 
   ncomp = 2
