@@ -33,10 +33,11 @@ snap_testdata/%.nc :
 	mkdir -p snap_testdata
 	curl --fail https://thredds.met.no/thredds/fileServer/metusers/heikok/$@ -o $@
 
-test: testdatetime testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos find_parameters_fi_test testGravSettling testDryDep  testWetDep testGaussianSmoothing testSplitParticles bsnap_naccident $(TESTFILES)
+test: testdatetime testDateCalc test_array_utils test_release testGeoLatLonToGrid testHresLresPos find_parameters_fi_test testGravSettling testDryDep  testWetDep testGaussianSmoothing testSplitParticles bsnap_naccident $(TESTFILES)
 	./testdatetime && \
 	./testDateCalc && \
 	./test_array_utils && \
+	./test_release && \
 	./testGeoLatLonToGrid && \
 	./testHresLresPos && \
 	./find_parameters_fi_test snap_testdata/meteo20200415_00_ringhals.nc u_wind && \
@@ -86,9 +87,12 @@ testGaussianSmoothing: testGaussianSmoothing.o $(MODELOBJ)
 testSplitParticles: testSplitParticles.o $(MODELOBJ)
 	${F77} $(F77FLAGS) $(MODELOBJ) $< $(BLIBS) -o $@
 
+test_release: test_release.o $(MODELOBJ)
+	${F77} $(F77FLAGS) $(MODELOBJ) $< $(BLIBS) -o $@
+
 clean: clean_links
 	rm -f testdatetime
-	rm -f *.o *~ snap_batch_copy.F90 find_parameters_fi_test bsnap_naccident testSplitParticles data/snap.nc data/snap_ecemep.nc data/snap.log testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos testWetDep
+	rm -f *.o *~ snap_batch_copy.F90 find_parameters_fi_test bsnap_naccident testSplitParticles test_release data/snap.nc data/snap_ecemep.nc data/snap.log testDateCalc test_array_utils testGeoLatLonToGrid testHresLresPos testWetDep
 	rm -rf __pycache__
 
 distclean: clean
@@ -125,6 +129,9 @@ testGaussianSmoothing.o: testGaussianSmoothing.f90 $(MODELOBJ)
 	${F77} -c ${F77FLAGS} $(INCLUDES) $<
 
 testSplitParticles.o: testSplitParticles.f90 $(MODELOBJ)
+	${F77} -c ${F77FLAGS} $(INCLUDES) $<
+
+test_release.o: test_release.f90 $(MODELOBJ)
 	${F77} -c ${F77FLAGS} $(INCLUDES) $<
 
 .PHONY: clean distclean test install

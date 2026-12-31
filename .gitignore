@@ -89,19 +89,20 @@ Snappy.egg-info
 /src/naccident/snap_batch_copy.f90
 /src/naccident/snap_batch_copy.F90
 
+/src/test/bsnap_naccident
+/src/test/find_parameters_fi_test
+/src/test/snap_batch_copy.F90
+/src/test/test_array_utils
 /src/test/testDateCalc
 /src/test/testdatetime
-/src/test/test_array_utils
-/src/test/bsnap_naccident
+/src/test/testDryDep
 /src/test/testGaussianSmoothing
 /src/test/testGeoLatLonToGrid
 /src/test/testGravSettling
 /src/test/testHresLresPos
-/src/test/testDryDep
+/src/test/test_release
 /src/test/testSplitParticles
 /src/test/testWetDep
-/src/test/find_parameters_fi_test
-/src/test/snap_batch_copy.F90
 
 src/test/snap_testdata
 src/test/data/snap.log
