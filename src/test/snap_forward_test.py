@@ -143,6 +143,31 @@ class ReleaseTests(unittest.TestCase):
     testdata = datadir.joinpath("../snap_testdata")
     input = datadir.joinpath("snap.input_releasetests")
 
+    def test_split_autotune_requires_split_hours(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            snapinput = self.input.read_text()
+            snapinput = snapinput.replace(
+                "../snap_testdata", self.testdata.resolve().as_posix()
+            )
+            snapinput = snapinput.replace("RELEASE.HOUR= XX", "RELEASE.HOUR= 0.0, 1.0")
+            snapinput += "\nPARTICLES.SPLIT.AUTOTUNE\n"
+            input_path = pathlib.Path(tempdir) / "snap.input"
+            input_path.write_text(snapinput)
+
+            result = subprocess.run(
+                [self.snap.resolve().as_posix(), "snap.input"],
+                cwd=tempdir,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            "PARTICLES.SPLIT.AUTOTUNE requires nonnegative PARTICLES.SPLIT.HOURS",
+            result.stdout,
+        )
+
     def test_start_half_hour(self):
         d = tempfile.mkdtemp()
         tmp = pathlib.Path(d)

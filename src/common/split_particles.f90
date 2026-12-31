@@ -19,9 +19,46 @@ module split_particlesML
   implicit none
   private
 
-  public split_particles
+  public split_particles, split_particles_allowed
 
   contains
+
+!> @brief Checks the currently eligible splits and remaining release totals.
+!>
+!> Later splits are reconsidered when they become eligible. Future releases
+!> are included from their precomputed profile counts.
+!> @param[in] split_interval Split interval in model timesteps.
+!> @param[in] current_step Current zero-based model timestep.
+!> @return True if these splits and remaining releases stay below both limits.
+logical function split_particles_allowed(split_interval, current_step) result(allowed)
+  use releaseML, only: iplume, nplume, npart, mpart, mplume, remaining_release_counts
+
+  integer, intent(in) :: split_interval, current_step
+  integer :: npl
+  integer :: projected_particles, projected_plumes
+  integer :: split_particles, split_plumes, release_particles, release_plumes
+
+  allowed = .false.
+  if (split_interval <= 0) return
+
+  split_particles = 0
+  split_plumes = 0
+  do npl = 1, nplume
+    if (modulo(iplume(npl)%ageInSteps, split_interval) /= 0) cycle
+    split_plumes = split_plumes + 1
+    if (iplume(npl)%start > 0 .and. iplume(npl)%end >= iplume(npl)%start) then
+      split_particles = split_particles + (iplume(npl)%end - iplume(npl)%start + 1)
+    endif
+  end do
+
+  release_particles = 0
+  release_plumes = 0
+  call remaining_release_counts(current_step, release_particles, release_plumes)
+  projected_particles = npart + split_particles + release_particles
+  projected_plumes = nplume + split_plumes + release_plumes
+  allowed = projected_particles < mpart .and. projected_plumes < mplume
+
+end function split_particles_allowed
 
 !> split particles after configurable number of steps to
 !> to be able to start with few particles close to the
@@ -57,7 +94,7 @@ subroutine split_particles(split_particle_after_step)
     iplume(nplume)%end = -1
     iplume(nplume)%ageInSteps = iplume(npl)%ageInSteps
     do n = 1, ncomp
-      plume_release(npl, n) = plume_release(npl, n) / 2. ! plume split 
+      plume_release(npl, n) = plume_release(npl, n) / 2. ! plume split
       plume_release(nplume, n) = plume_release(npl, n)
     end do
     do np = iplume(npl)%start, iplume(npl)%end

@@ -26,7 +26,7 @@ module releaseML
   implicit none
   private
 
-  public release
+  public release, initialize_release_forecast, remaining_release_counts
 
 !> mrelheight: max. no. of height classes for releases
   integer, parameter, public :: mrelheight = 20
@@ -102,10 +102,139 @@ module releaseML
 !> seconds since start of run when bomb-release occurs
   integer, save, public :: tpos_bomb = 0
 
-!> output unit for sourceterm file    
+!> output unit for sourceterm file
   integer, public :: iu_sourceterm, isourceterm = 0
+  integer, allocatable, save :: released_particles_through_step(:)
+  integer, allocatable, save :: released_plumes_through_step(:)
 
   contains
+
+!> @brief Precomputes configured particle and plume releases through the run.
+!> @param[in] final_step Final model timestep.
+!> @param[in] nsteps_per_hour Number of model timesteps per hour.
+!> @param[in] last_release_step Last timestep on which release() is called.
+subroutine initialize_release_forecast(final_step, nsteps_per_hour, last_release_step)
+  integer, intent(in) :: final_step, nsteps_per_hour, last_release_step
+  integer :: step
+  integer :: particles, plumes
+
+  if (allocated(released_particles_through_step)) deallocate(released_particles_through_step)
+  if (allocated(released_plumes_through_step)) deallocate(released_plumes_through_step)
+  allocate(released_particles_through_step(0:final_step), released_plumes_through_step(0:final_step))
+
+  do step = 0, final_step
+    call release_counts_at_step(step, nsteps_per_hour, last_release_step, particles, plumes)
+    released_particles_through_step(step) = particles
+    released_plumes_through_step(step) = plumes
+  end do
+
+  do step = 1, final_step
+    released_particles_through_step(step) = released_particles_through_step(step) + &
+      released_particles_through_step(step - 1)
+    released_plumes_through_step(step) = released_plumes_through_step(step) + &
+      released_plumes_through_step(step - 1)
+  end do
+end subroutine initialize_release_forecast
+
+!> @brief Returns configured releases remaining after a model timestep.
+!> @param[in] current_step Current model timestep; releases at this step have occurred.
+!> @param[out] particle_count Number of particles scheduled after current_step.
+!> @param[out] plume_count Number of plumes scheduled after current_step.
+subroutine remaining_release_counts(current_step, particle_count, plume_count)
+  integer, intent(in) :: current_step
+  integer, intent(out) :: particle_count, plume_count
+  integer :: step
+
+  particle_count = 0
+  plume_count = 0
+  if (.not. allocated(released_particles_through_step)) return
+  step = min(max(current_step, 0), ubound(released_particles_through_step, 1))
+  particle_count = released_particles_through_step(ubound(released_particles_through_step, 1)) - &
+                   released_particles_through_step(step)
+  plume_count = released_plumes_through_step(ubound(released_plumes_through_step, 1)) - &
+                released_plumes_through_step(step)
+end subroutine remaining_release_counts
+
+!> @brief Counts the particles and plumes released at one model timestep.
+!> @param[in] istep Model timestep to count.
+!> @param[in] nsteps_per_hour Number of model timesteps per hour.
+!> @param[in] last_release_step Last timestep on which release() is called.
+!> @param[out] particle_count Number of particles added at istep.
+!> @param[out] plume_count Number of plumes added at istep.
+subroutine release_counts_at_step(istep, nsteps_per_hour, last_release_step, particle_count, plume_count)
+  use snapparML, only: ncomp, time_profile, TIME_PROFILE_BOMB
+  integer, intent(in) :: istep, nsteps_per_hour, last_release_step
+  integer, intent(out) :: particle_count, plume_count
+  integer :: nt, n, ih, particles_per_component
+  real :: relbq(ncomp), radius, hupper, hlower, stemradius
+
+  particle_count = 0
+  plume_count = 0
+  if (.not. allocated(releases) .or. nsteps_per_hour < 1) return
+  if (istep > last_release_step) return
+  if (size(releases) == 0) return ! avoid accessing an empty array
+  if (istep < nint(releases(1)%frelhour * real(nsteps_per_hour))) return
+  if (time_profile /= TIME_PROFILE_BOMB) then
+    if (istep >= nint(releases(size(releases))%frelhour * real(nsteps_per_hour))) return
+  endif
+
+  nt = 1
+  do n = 2, size(releases)
+    if (nint(releases(n)%frelhour * real(nsteps_per_hour)) <= istep) nt = n
+  end do
+  if (time_profile == TIME_PROFILE_BOMB) then
+    if (nint(releases(nt)%frelhour * real(nsteps_per_hour)) <= istep - 1) return
+  endif
+
+  particles_per_component = 0
+  if (ncomp > 0) particles_per_component = nint(real(mprel) / real(ncomp))
+  do ih = 1, nrelheight
+    call release_profile_values(istep, nsteps_per_hour, nt, ih, relbq, radius, hupper, hlower, stemradius)
+    do n = 1, ncomp
+      if (particles_per_component > 0 .and. relbq(n) > 0.0) then
+        particle_count = particle_count + particles_per_component
+      endif
+    end do
+    plume_count = plume_count + 1
+  end do
+end subroutine release_counts_at_step
+
+!> @brief Evaluates a release-profile point using release() interpolation rules.
+!> @param[in] istep Model timestep to evaluate.
+!> @param[in] nsteps_per_hour Number of model timesteps per hour.
+!> @param[in] nt Active release-profile point.
+!> @param[in] ih Release height index.
+!> @param[out] relbq Component release rates at istep.
+!> @param[out] radius Release radius.
+!> @param[out] hupper Upper release height.
+!> @param[out] hlower Lower release height.
+!> @param[out] stemradius Mushroom stem radius.
+subroutine release_profile_values(istep, nsteps_per_hour, nt, ih, relbq, radius, hupper, hlower, stemradius)
+  use snapparML, only: ncomp, time_profile, TIME_PROFILE_LINEAR
+  integer, intent(in) :: istep, nsteps_per_hour, nt, ih
+  real, intent(out) :: relbq(ncomp), radius, hupper, hlower, stemradius
+  real :: c1, c2, c3, rt1, rt2
+
+  if (time_profile == TIME_PROFILE_LINEAR .and. nt < size(releases)) then
+    c1 = releases(nt)%frelhour * nsteps_per_hour
+    c2 = releases(nt + 1)%frelhour * nsteps_per_hour
+    c3 = istep
+    rt1 = (c2 - c3) / (c2 - c1)
+    rt2 = (c3 - c2) / (c2 - c1)
+    relbq = releases(nt)%relbqsec(1:ncomp, ih) * rt1 + &
+            releases(nt + 1)%relbqsec(1:ncomp, ih) * rt2
+    radius = releases(nt)%relradius(ih) * rt1 + releases(nt + 1)%relradius(ih) * rt2
+    hupper = releases(nt)%relupper(ih) * rt1 + releases(nt + 1)%relupper(ih) * rt2
+    hlower = releases(nt)%rellower(ih) * rt1 + releases(nt + 1)%rellower(ih) * rt2
+    stemradius = releases(nt)%relstemradius * rt1 + releases(nt + 1)%relstemradius * rt2
+  else
+    relbq = releases(nt)%relbqsec(1:ncomp, ih)
+    radius = releases(nt)%relradius(ih)
+    hupper = releases(nt)%relupper(ih)
+    hlower = releases(nt)%rellower(ih)
+    stemradius = releases(nt)%relstemradius
+  endif
+end subroutine release_profile_values
 
 subroutine release(istep,nsteph,tf1,tf2,tnow,ierror)
   USE iso_fortran_env, only: error_unit
@@ -114,7 +243,7 @@ subroutine release(istep,nsteph,tf1,tf2,tnow,ierror)
   USE snapfldML, only: xm, ym, t1, t2, ps1, ps2
   USE snapparML, only: time_profile, ncomp, nparnum, run_comp, &
       iparnum, &
-      TIME_PROFILE_BOMB, TIME_PROFILE_LINEAR
+      TIME_PROFILE_BOMB
   USE snapposML, only: irelpos, release_positions
   USE snaptabML, only: g, exner
   USE snapdimML, only: nx, ny, nk
@@ -178,44 +307,15 @@ subroutine release(istep,nsteph,tf1,tf2,tnow,ierror)
   do n=2,size(releases)
     if(nint(releases(n)%frelhour*nsteph) <= istep) nt=n
   end do
+  if (time_profile == TIME_PROFILE_BOMB) then
+    if (nint(releases(nt)%frelhour*nsteph) <= istep - 1) return
+  endif
 
 
 ! loop over all heights
   do ih=1,nrelheight
 
-    if(time_profile == TIME_PROFILE_LINEAR .and. nt < size(releases)) then
-      ! linear release to next step
-      c1 = releases(nt)%frelhour*nsteph
-      c2 = releases(nt+1)%frelhour*nsteph
-      c3=istep
-      rt1=(c2-c3)/(c2-c1)
-      rt2=(c3-c2)/(c2-c1)
-      do n=1,ncomp
-        relbq(n) = releases(nt)%relbqsec(n,ih)*rt1 + releases(nt+1)%relbqsec(n,ih)*rt2
-      end do
-      radius = releases(nt)%relradius(ih)*rt1 + releases(nt+1)%relradius(ih)*rt2
-      hupper = releases(nt)%relupper(ih)*rt1 + releases(nt+1)%relupper(ih)*rt2
-      hlower = releases(nt)%rellower(ih)*rt1 + releases(nt+1)%rellower(ih)*rt2
-    ! stemradius not with height profiles, nrelheight must be 1
-      stemradius = releases(nt)%relstemradius*rt1 + releases(nt+1)%relstemradius*rt2
-    else
-      ! constant release rate between timesteps
-      do n=1,ncomp
-        relbq(n) = releases(nt)%relbqsec(n,ih)
-      end do
-      radius = releases(nt)%relradius(ih)
-      hupper = releases(nt)%relupper(ih)
-      hlower = releases(nt)%rellower(ih)
-    ! stemradius not with height profiles, nrelheight must be 1
-      stemradius = releases(nt)%relstemradius
-      if (time_profile == TIME_PROFILE_BOMB) then
-        ! complete release in one timestep
-        if(nint(releases(nt)%frelhour*nsteph) <= (istep-1)) then
-          ! already released in previous timestep
-          return
-        end if
-      end if
-    end if
+    call release_profile_values(istep, nsteph, nt, ih, relbq, radius, hupper, hlower, stemradius)
 
     nprel=0
     do m=1,ncomp
@@ -506,12 +606,12 @@ subroutine release(istep,nsteph,tf1,tf2,tnow,ierror)
     if (isourceterm == 1) then
       do n=1,ncomp
       !------------------ SOURCETERM
-        10 FORMAT(I7,A1,I7,A1,A15,A1,F8.3,A1,F8.3,A1,ES11.5)    
+        10 FORMAT(I7,A1,I7,A1,A15,A1,F8.3,A1,F8.3,A1,ES11.5)
         write (iu_sourceterm, 10) INT((istep)*(mtstep)),",", INT((istep+1)*(mtstep)),",", &
         run_comp(n)%defined%compname,",", hlower, ",", hupper, ",", pbq(n)*nrel(n)
       end do
     end if
-    
+
   ! c	write(error_unit,*) 'nparnum: ',nparnum
     write(iulog,*) 'nparnum: ',nparnum
   !      end if
