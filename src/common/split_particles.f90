@@ -29,14 +29,12 @@ module split_particlesML
 !> are included from their precomputed profile counts.
 !> @param[in] split_interval Split interval in model timesteps.
 !> @param[in] current_step Current zero-based model timestep.
-!> @param[in] release_enabled Whether release() may create further plumes.
 !> @return True if these splits and remaining releases stay below both limits.
-logical function split_particles_allowed(split_interval, current_step, release_enabled) result(allowed)
+logical function split_particles_allowed(split_interval, current_step) result(allowed)
   use iso_fortran_env, only: int64
   use releaseML, only: iplume, nplume, npart, mpart, mplume, remaining_release_counts
 
   integer, intent(in) :: split_interval, current_step
-  logical, intent(in) :: release_enabled
   integer :: npl
   integer(int64) :: projected_particles, projected_plumes
   integer(int64) :: split_particles, split_plumes, release_particles, release_plumes
@@ -56,7 +54,7 @@ logical function split_particles_allowed(split_interval, current_step, release_e
 
   release_particles = 0_int64
   release_plumes = 0_int64
-  if (release_enabled) call remaining_release_counts(current_step, release_particles, release_plumes)
+  call remaining_release_counts(current_step, release_particles, release_plumes)
   projected_particles = int(npart, int64) + split_particles + release_particles
   projected_plumes = int(nplume, int64) + split_plumes + release_plumes
   allowed = projected_particles < int(mpart, int64) .and. projected_plumes < int(mplume, int64)
@@ -97,7 +95,7 @@ subroutine split_particles(split_particle_after_step)
     iplume(nplume)%end = -1
     iplume(nplume)%ageInSteps = iplume(npl)%ageInSteps
     do n = 1, ncomp
-      plume_release(npl, n) = plume_release(npl, n) / 2. ! plume split 
+      plume_release(npl, n) = plume_release(npl, n) / 2. ! plume split
       plume_release(nplume, n) = plume_release(npl, n)
     end do
     do np = iplume(npl)%start, iplume(npl)%end

@@ -251,7 +251,8 @@ PROGRAM bsnap
   integer :: idecay
   integer :: ntimefo
   integer :: nsteph, nstep, nstepr, output_interval_steps
-  integer :: ihread, isteph, lstepr, iendrel, istep
+  integer :: ihread, isteph, lstepr, istep
+  logical :: out_of_space = .false.
   integer :: next_input_step
   integer :: ifldout, idailyout = 0, split_particle_after_step, split_particle_hours = -1
   integer :: date_time(8)
@@ -616,8 +617,6 @@ PROGRAM bsnap
   ihread = 0
   isteph = 0
   lstepr = 0
-  iendrel = 0
-
   istep = -1
 
   ! b_start
@@ -820,7 +819,7 @@ PROGRAM bsnap
     rt1=(tf2-tnow)/(tf2-tf1)
     rt2=(tnow-tf1)/(tf2-tf1)
 
-    if (iendrel == 0 .AND. istep <= nstepr) then
+    if (.not.out_of_space .AND. istep <= nstepr) then
 
       !..release one plume of particles
       call release_timer%start()
@@ -835,7 +834,7 @@ PROGRAM bsnap
         write (iulog, *) 'WARNING. End release, continue running'
         write (error_unit, *) 'WARNING. Out of space for plumes/particles'
         write (error_unit, *) 'WARNING. End release, continue running'
-        iendrel = 1
+        out_of_space = .true.
       end if
 
     end if
@@ -919,10 +918,10 @@ PROGRAM bsnap
     call rmpart(rmlimit)
 
     !..split particles after some time of transport
-    if (split_particle_after_step > 0) then
+    if (.not.out_of_space .and. split_particle_after_step > 0) then
       if (split_particle_autotune) then
         if (any(modulo(iplume(1:nplume)%ageInSteps, split_particle_after_step) == 0)) then
-          if (split_particles_allowed(split_particle_after_step, istep, iendrel == 0)) then
+          if (split_particles_allowed(split_particle_after_step, istep)) then
             call split_particles(split_particle_after_step)
           else
             write (iulog, *) 'Particle splitting skipped: projected totals reach configured limits, step', istep

@@ -15,16 +15,16 @@ program testSplitParticles
   iplume(1)%start = 1
   iplume(1)%end = 2
   iplume(1)%ageInSteps = 2
-  allowed = split_particles_allowed(2, 2, .false.)
+  allowed = split_particles_allowed(2, 2)
   call expect(allowed, 'allows the next split below limits')
 
   mpart = 4
-  allowed = split_particles_allowed(2, 2, .false.)
+  allowed = split_particles_allowed(2, 2)
   call expect(.not. allowed, 'rejects next split particle total at limit')
 
   mpart = 9
   mplume = 2
-  allowed = split_particles_allowed(2, 2, .false.)
+  allowed = split_particles_allowed(2, 2)
   call expect(.not. allowed, 'rejects next split plume total at limit')
 
   call initialize_state()
@@ -34,11 +34,11 @@ program testSplitParticles
   iplume(1)%ageInSteps = 2
   mpart = 20
   mplume = 5
-  allowed = split_particles_allowed(2, 2, .false.)
+  allowed = split_particles_allowed(2, 2)
   call expect(allowed, 'empty plume splits consume plume but not particle capacity')
 
   mplume = 2
-  allowed = split_particles_allowed(2, 2, .false.)
+  allowed = split_particles_allowed(2, 2)
   call expect(.not. allowed, 'empty plume split respects plume limit')
 
   call initialize_state()
@@ -55,11 +55,11 @@ program testSplitParticles
 
   mpart = 7
   mplume = 4
-  allowed = split_particles_allowed(2, 0, .true.)
+  allowed = split_particles_allowed(2, 0)
   call expect(allowed, 'allows when remaining release totals fit')
 
   mpart = 6
-  allowed = split_particles_allowed(2, 0, .true.)
+  allowed = split_particles_allowed(2, 0)
   call expect(.not. allowed, 'rejects remaining release particle equality')
 
   nplume = 1
@@ -69,11 +69,11 @@ program testSplitParticles
   iplume(1)%ageInSteps = 2
   mpart = 11
   mplume = 6
-  allowed = split_particles_allowed(2, 0, .true.)
+  allowed = split_particles_allowed(2, 0)
   call expect(allowed, 'does not project later splits')
 
   mpart = 10
-  allowed = split_particles_allowed(2, 0, .true.)
+  allowed = split_particles_allowed(2, 0)
   call expect(.not. allowed, 'rejects current split plus releases at particle limit')
 
   print *, 'PASS testSplitParticles'
